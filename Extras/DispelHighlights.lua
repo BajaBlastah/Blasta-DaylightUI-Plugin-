@@ -102,6 +102,7 @@ end
 local styleGlow = parts.StyleGlow
 local GLOW_CORNERS = { "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }
 local GLOW_EDGES = { "TOP", "BOTTOM", "LEFT", "RIGHT" }
+local glowCuts = setmetatable({}, { __mode = "k" })
 local function readableNumber(value)
     return type(value) == "number" and not (issecretvalue and issecretvalue(value))
 end
@@ -119,8 +120,15 @@ local function contourGeometry(frame)
 end
 
 function parts.StyleGlow(glow, frame, cfg)
-    if not cfg.blastaContour then return styleGlow(glow, frame, cfg) end
-    local w, h, slant, depth, core = contourGeometry(frame)
+    local w, h, slant, depth, core
+    if cfg.blastaContour then w, h, slant, depth, core = contourGeometry(frame) end
+    local lastCut = glowCuts[glow]
+    if lastCut then
+        local texture = glow[lastCut]
+        for i = 1, 4 do texture:SetVertexOffset(i, 0, 0) end
+        texture:SetTexCoord(unpack(parts.GLOW_COORDS[lastCut]))
+        glowCuts[glow] = nil
+    end
     if not w then return styleGlow(glow, frame, cfg) end
     local function side(name, x, sign)
         local cut = slant and (slant.side == name or slant.side == "both") and slant.cut or 0
@@ -148,14 +156,38 @@ function parts.StyleGlow(glow, frame, cfg)
     end
     local tl, bl, otl, obl = side("left", 0, 1)
     local tr, br, otr, obr = side("right", w, -1)
+    local bottomLeft, bottomRight, outsideLeft, outsideRight = bl, br, obl, obr
+    local corner = frame.blastaHealthCornerSide
+    local pixels = frame.blastaHealthCornerPixels
+    local diagonal
+    if pixels and (corner == "left" or corner == "right") then
+        local size = DUI.Pixel.Px(frame, pixels)
+        local miter = math.sqrt(2) - 1
+        local innerCut, outerCut = size + core * miter, size - depth * miter
+        if corner == "left" then
+            bl, obl = { core, -h + innerCut }, { -depth, -h + outerCut }
+            bottomLeft, outsideLeft = { innerCut, -h + core }, { outerCut, -h - depth }
+            diagonal = "BOTTOMLEFT"
+            strip(glow[diagonal], bl, obl, bottomLeft, outsideLeft)
+        else
+            br, obr = { w - core, -h + innerCut }, { w + depth, -h + outerCut }
+            bottomRight, outsideRight = { w - innerCut, -h + core }, { w - outerCut, -h - depth }
+            diagonal = "BOTTOMRIGHT"
+            strip(glow[diagonal], bottomRight, outsideRight, br, obr)
+        end
+        glow[diagonal]:SetTexCoord(unpack(parts.GLOW_COORDS.BOTTOM))
+        glowCuts[glow] = diagonal
+    end
     strip(glow.TOP, otl, tl, otr, tr)
-    strip(glow.BOTTOM, bl, obl, br, obr)
+    strip(glow.BOTTOM, bottomLeft, outsideLeft, bottomRight, outsideRight)
     strip(glow.LEFT, otl, obl, tl, bl)
     strip(glow.RIGHT, tr, br, otr, obr)
     for _, key in ipairs(GLOW_CORNERS) do
-        local corner = glow[key]
-        corner:ClearAllPoints()
-        corner:Hide()
+        if key ~= diagonal then
+            local texture = glow[key]
+            texture:ClearAllPoints()
+            texture:Hide()
+        end
     end
 end
 
@@ -179,6 +211,8 @@ local function previewGlow(frame, kind)
     local color = ns.Auras.DISPEL_COLORS[kind]
     local r, g, b = DUI.Style.Soften(color[1], color[2], color[3])
     for _, edge in ipairs(GLOW_EDGES) do overlay.glow[edge]:SetVertexColor(r, g, b, 1) end
+    local diagonal = glowCuts[overlay.glow]
+    if diagonal then overlay.glow[diagonal]:SetVertexColor(r, g, b, 1) end
     overlay:Show()
 end
 
@@ -406,7 +440,7 @@ function parts.LayoutDispel(frame, cfg)
     watch(frame.glowBox, frame, 0.85, 2)
 end
 
--- Register only the four strips so the client cannot re-show native corners.
+-- Register the contour strips so the client cannot re-show the unused corners.
 local styleGlowParts = parts.StyleGlowParts
 if styleGlowParts and ns.Auras and ns.Auras.RegisterDispelEdge then
     function parts.StyleGlowParts(button, frame, cfg)
@@ -416,6 +450,12 @@ if styleGlowParts and ns.Auras and ns.Auras.RegisterDispelEdge then
         for _, key in ipairs(GLOW_EDGES) do
             local c = parts.GLOW_COORDS[key]
             ns.Auras.RegisterDispelEdge(button, button.glow[key], button.withoutType, parts.GLOW_ART,
+                { left = c[1], right = c[2], top = c[3], bottom = c[4] })
+        end
+        local diagonal = glowCuts[button.glow]
+        if diagonal then
+            local c = parts.GLOW_COORDS.BOTTOM
+            ns.Auras.RegisterDispelEdge(button, button.glow[diagonal], button.withoutType, parts.GLOW_ART,
                 { left = c[1], right = c[2], top = c[3], bottom = c[4] })
         end
     end

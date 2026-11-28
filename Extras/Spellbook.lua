@@ -159,10 +159,54 @@ local function filterUsable()
     return not (spells.frozen or spells.binding or InCombatLockdown())
 end
 
+local shortLabel = "Not on a bar"
+
+-- Daylight UI's footer: its switches sit bottom left, Click-cast and Clique
+-- bottom right. The chip goes centered in the gap between them, with a
+-- shorter label when the full one doesn't fit.
+local function shown(f) return f and f:IsShown() end
+local function textEnd(b)
+    local sw = b.sw and b.sw:GetWidth() or 0
+    local tw = b.text and b.text:GetStringWidth() or 0
+    return sw + 8 + tw
+end
+
+local function placeChip(page)
+    local button = page and page.blastaUnassignedFilter
+    if not button then return end
+    local edge = tonumber(spells.EDGE) or 12
+    local w = page:GetWidth()
+    if type(w) ~= "number" or w <= 0 then w = 600 end
+    local left = edge + 4
+    local x = left
+    if shown(page.switch) then
+        left = x + textEnd(page.switch)
+        x = x + (tonumber(spells.SWITCH_W) or 160) + (tonumber(spells.SWITCH_GAP) or 12)
+    end
+    if shown(page.passives) then left = x + textEnd(page.passives) end
+    local right = w - edge - 4
+    if shown(page.bind) then right = right - page.bind:GetWidth() - 12 end
+    if shown(page.clique) then right = right - page.clique:GetWidth() - 12 end
+    local pad = 14
+    local room = right - left - 2 * pad
+    button.text:SetText(extras.Translate(filterLabel))
+    button.FitWidth()
+    if button:GetWidth() > room then
+        button.text:SetText(extras.Translate(shortLabel))
+        button.FitWidth()
+    end
+    local center = (left + right) / 2
+    local half = button:GetWidth() / 2
+    if center - half < left + pad then center = left + pad + half end
+    button:ClearAllPoints()
+    button:SetPoint("BOTTOM", page, "BOTTOMLEFT", math.floor(center + 0.5), 10)
+end
+
 hooksecurefunc(spells, "Build", function(page)
     local button = widgets.Chip(page, extras.Translate(filterLabel))
     button.FitWidth()
     button:SetPoint("BOTTOM", page, "BOTTOM", 0, 10)
+    page:HookScript("OnSizeChanged", function() placeChip(page) end)
     button:SetScript("OnClick", function()
         if not filterUsable() then return end
         page.blastaOnlyUnassigned = not page.blastaOnlyUnassigned
@@ -191,10 +235,11 @@ local function copyCell(cell)
 end
 
 local render = spells.Render
-function spells.Render(page)
+function spells.Render(page, ...)
     refreshFilter(page)
+    placeChip(page)
     local sections = spells.data and spells.data.sections
-    if not (page.blastaOnlyUnassigned and filterUsable() and sections) then return render(page) end
+    if not (page.blastaOnlyUnassigned and filterUsable() and sections) then return render(page, ...) end
 
     -- Keep the original section objects so school chips still jump to the right rows.
     local originals = {}
@@ -220,7 +265,7 @@ function spells.Render(page)
     end
     local search = spells.filter
     spells.filter = search or ""
-    local ok, err = pcall(render, page)
+    local ok, err = pcall(render, page, ...)
     spells.filter = search
     for i, section in ipairs(sections) do section.spells = originals[i] end
     if not ok then error(err, 0) end

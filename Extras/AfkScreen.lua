@@ -38,6 +38,8 @@ extras.AddSetting(qol, "afkScreen", {
 })
 extras.AddSetting(qol, key, {
     type = "toggle", key = detailKey, label = "Show session details", blastaDestination = destination,
+    -- The details are part of the Blasta layout.
+    disabled = function(get) return get(key) == false end,
 })
 
 local function number(v) return type(v) == "number" and not DUI.IsSecret(v) end

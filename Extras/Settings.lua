@@ -78,7 +78,9 @@ local function addNotices(mod, items, requiredKey)
     add(requiredKey)
     for _, item in ipairs(items) do
         local requirements = {}
-        local parent = item.key and item.key:match("^(.*)%.[^.]+$")
+        -- blastaAnyParent: a row under friendly.* etc. that works without that
+        -- part's own switch (friendly raid markers show on name-only plates too).
+        local parent = not item.blastaAnyParent and item.key and item.key:match("^(.*)%.[^.]+$")
         while parent do
             local key = parent .. ".enabled"
             if switches[key] then requirements[#requirements + 1] = key end
@@ -303,10 +305,18 @@ local function route(mod, source, group, item)
     local tab, label = source.label, group.label
     local name = mod.name
     if name == "UnitFrames" then
-        if (dest and dest.page == "Auras") or auraRow(group, item) then where = "auras" end
         tab = UNIT_TAB[source.id] or "More frames"
+        -- A frame's own aura rows stay with the frame (Unit frames > its tab,
+        -- on an "Auras" card); the ones for every frame (the Look page) and
+        -- Blasta's aura parts (dest.page "Auras") go to the Auras page.
+        local aura = auraRow(group, item)
+        if (dest and dest.page == "Auras") or (aura and tab == "Look") then where = "auras" end
         if where == "auras" and tab == "Look" then tab = "General" end
-        if NAMED_BY_FRAME[tab] then label = source.label end
+        if NAMED_BY_FRAME[tab] then
+            label = source.label
+        elseif aura and where ~= "auras" then
+            label = "Auras"
+        end
         if dest then
             if OLD_PAGE[dest.page] then where = OLD_PAGE[dest.page] end
             tab = dest.tab or tab
@@ -502,7 +512,34 @@ function extras.CollectSettings()
             for i = #rows - count, 1, -1 do table.insert(card.items, 1, rows[i]) end
         end
     end
+    -- Extra previews a Blasta part adds to a tab (extras.AddTabPreview): the
+    -- tab's preview then gets chips to switch between them, the DaylightUI
+    -- one first under main.
+    for _, extra in ipairs(extras.ExtraPreviews or {}) do
+        local dest = collected[extra.where]
+        local entry = dest and dest.samples[extra.tab]
+        if entry then
+            if not entry.previews then
+                entry.label = extra.main or entry.label
+                entry.reference = entry
+                entry = { previews = { entry } }
+                dest.samples[extra.tab] = entry
+            end
+            entry.previews.blastaMixed = true
+            entry.previews[#entry.previews + 1] = { reference = extra, sample = extra.sample,
+                label = extra.label, mod = extra.mod }
+        end
+    end
     return collected
+end
+
+-- A second preview on a Blasta page's tab (where: page id, tab: its English
+-- name), shown by a chip beside DaylightUI's (main: that one's chip label).
+extras.ExtraPreviews = extras.ExtraPreviews or {}
+function extras.AddTabPreview(where, tab, label, main, sample, modName)
+    if type(sample) ~= "function" then return end
+    local list = extras.ExtraPreviews
+    list[#list + 1] = { where = where, tab = tab, label = label, main = main, sample = sample, mod = modName }
 end
 
 -- Design mode on Blasta's pages: DaylightUI saves a drag in the page's own
@@ -613,19 +650,27 @@ function extras.TabbedSample(byTab, known, fallback)
             end
             return out
         end
+        -- Chips to switch previews first; with extra previews (AddTabPreview)
+        -- also the shown one's own (a nameplate's player / NPC). Preview chips
+        -- have number keys.
         function s.Views()
+            local own = current and current.Views and select(2, pcall(current.Views)) or nil
+            if type(own) ~= "table" then own = nil end
             if activePreviews and #activePreviews > 1 then
                 local views = {}
                 for i, preview in ipairs(activePreviews) do
                     views[i] = { key = i, label = extras.Translate(preview.label),
                         on = i == (chosen[activePreviews] or 1) }
                 end
+                if own and activePreviews.blastaMixed then
+                    for _, view in ipairs(own) do views[#views + 1] = view end
+                end
                 return views
             end
-            if current and current.Views then return current.Views() end
+            return own
         end
         function s.SetView(key, ...)
-            if activePreviews and #activePreviews > 1 then
+            if activePreviews and #activePreviews > 1 and type(key) == "number" then
                 if activePreviews[key] then chosen[activePreviews] = key end
             elseif current and current.SetView then
                 return current.SetView(key, ...)

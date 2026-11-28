@@ -2,7 +2,7 @@
 ## Title: |cff4c92ffB|r|cff34bcedl|r|cff1be7daa|r|cff36fdb8s|r|cff85fe85t|r|cffd3ff52a|r (DaylightUI Plugin)
 ## Notes: Additional settings and interface refinements for DaylightUI.
 ## Notes-deDE: Zusätzliche Einstellungen und UI-Anpassungen für DaylightUI.
-## Version: 2.4
+## Version: 2.4.5
 ## X-License: GPL-3.0-or-later
 ## SavedVariables: DaylightBlastaLanguage, DaylightBlastaLoginMessage, DaylightBlastaIntroAtLogin, DaylightBlastaIntroAtReload
 ## IconTexture: Interface\AddOns\DaylightUI_Blasta\Media\DaylightExtras.tga
@@ -10,15 +10,18 @@
 ## OptionalDeps: DaylightUI_Skins, DaylightUI_QoL, DaylightUI_Nameplates, DaylightUI_UnitFrames, DaylightUI_InfoPanel, DaylightUI_Quests, DaylightUI_Tooltip, DaylightUI_Buffs, DaylightUI_Bags, DaylightUI_ActionBars, DaylightUI_Chat, Auctionator, DisenchantBuddy
 
 Extras\Core.lua
+Extras\SlantMaskGuard.lua
 Extras\Edges.lua
 Extras\AuraSizes.lua
 Extras\Settings.lua
 Extras\Locale-deDE.lua
 Extras\AuctionLocale-deDE.lua
 Extras\Profiles.lua
-Extras\PortraitShapes.lua
 Extras\PartyPortraits.lua
+Extras\FreePortraits.lua
 Extras\PartyPowerBar.lua
+Extras\RaidCenter.lua
+Extras\RaidMoverGuard.lua
 Extras\BarTextSizes.lua
 Extras\SwingTimer.lua
 Extras\ConsumableBars.lua
@@ -29,8 +32,11 @@ Extras\DotHatching.lua
 Extras\ShadowWordDeath.lua
 Extras\AfkScreen.lua
 Extras\BarVisuals.lua
+Extras\CastFromPower.lua
+Extras\CastNameFit.lua
 Extras\LevelBadges.lua
 Extras\PortraitIconOffsets.lua
+Extras\TargetDragonLayer.lua
 Extras\TargetMarkerRing.lua
 Extras\AuraFit.lua
 Extras\AuraBars.lua
@@ -70,10 +76,12 @@ Extras\LootRollIcon.lua
 Extras\FlightBanner.lua
 Extras\ChatWhisper.lua
 Extras\ChatMicroMenu.lua
+Extras\ChatRecallGuard.lua
 Extras\TalentRows.lua
 Extras\TalentStyle.lua
 Extras\FriendDetails.lua
 Extras\DungeonFilters.lua
+Extras\ZoneActivity.lua
 Extras\LootFeed.lua
 Extras\InteractionCast.lua
 Extras\BagsOrganize.lua
@@ -83,6 +91,11 @@ Extras\CharacterDurability.lua
 Extras\CharacterPanel.lua
 Extras\CharacterGrid.lua
 Extras\CharacterSheet.lua
+Extras\BlastaWindows.lua
+Extras\InspectSheet.lua
+Extras\GuildWindow.lua
+Extras\RoundClassIcons.lua
+Extras\CollectionsWindow.lua
 Extras\ProfessionTabs.lua
 Extras\CraftShine.lua
 Extras\RecipeChance.lua
@@ -101,6 +114,7 @@ Data\Recipes\Engineering.lua
 Extras\TrainerRecipes.lua
 Extras\ProfessionOverview.lua
 Extras\AuraReminder.lua
+Extras\MissingBuffCorner.lua
 WorldMap.lua
 Extras\TravelRoutes.lua
 Extras\ZoneTitleExtras.lua
@@ -111,6 +125,7 @@ Extras\NameplateShape.lua
 Extras\NameplateAuraMotion.lua
 Extras\NameplateAuraSizes.lua
 Extras\NameplateThreat.lua
+Extras\NameplateMarkerLayer.lua
 Extras\DesignParts.lua
 Extras\InterruptHint.lua
 NameplateNames.lua
@@ -126,6 +141,7 @@ Extras\SidePanel.lua
 Extras\OptionTabs.lua
 Extras\AuraIconCorners.lua
 Extras\PanelCorners.lua
+Extras\HealthBarCorners.lua
 Extras\IconFeedback.lua
 Extras\LootSpace.lua
 Extras\WhatsNew.lua

@@ -76,6 +76,14 @@ extras.RageNeedGroup = { label = "Resource costs on buttons", items = {
     control("x", "slider", "Resource number left / right", { min = -20, max = 20, step = 1, unit = "px" }),
     control("y", "slider", "Resource number up / down", { min = -20, max = 20, step = 1, unit = "px" }),
 } }
+-- DaylightUI 2.4.1 shows each spell's fixed cost on its buttons (Action Bars >
+-- Text > Show spell costs). Blasta's number is what's still missing or left
+-- over, live; both can run, so the card says where the other one is.
+if bars and bars.Skin and type(bars.Skin.UpdateCost) == "function" then
+    local hint = "Shows how much is still missing or left over, live. DaylightUI's Show spell costs (Action Bars > Text) shows each spell's full cost instead; with both on, keep them in different corners (DaylightUI's sits bottom left)."
+    extras.German[hint] = "Zeigt live, wie viel noch fehlt oder übrig ist. DaylightUIs „Show spell costs“ (Aktionsleisten > Text) zeigt stattdessen die vollen Kosten jedes Zaubers; sind beide an, lege sie in verschiedene Ecken (DaylightUIs sitzt unten links)."
+    extras.RageNeedGroup.desc = hint
+end
 
 local secret = DUI.IsSecret or function(v) return issecretvalue ~= nil and issecretvalue(v) == true end
 local function number(n) return type(n) == "number" and not secret(n) end

@@ -24,7 +24,7 @@ local KEY = "target.blastaMarkerRing"
 mod.defaults.target.blastaMarkerRing = false
 extras.AddSetting(mod, ANCHOR, {
     type = "toggle", key = KEY, label = "Raid marker ring", blastaSince = "2.4",
-    desc = "A small arrow on the target's portrait opens a ring with the eight raid markers. Click one to mark your target; the chip beside the arrow takes the marker off. Works in combat too.",
+    desc = "A small arrow on the target's portrait opens a ring with the eight raid markers. Click one to mark your target; the crossed-out symbol in the ring takes the marker off. Works in combat too.",
     disabled = function(get) return get(ANCHOR) == "none" end,
 })
 local OPEN, ARROW_KEY = "target.blastaMarkerOpen", "target.blastaMarkerArrowAt"
@@ -33,23 +33,38 @@ mod.defaults.target.blastaMarkerArrowAt = 135
 local function ringOff(get) return get(KEY) ~= true or get(ANCHOR) == "none" end
 extras.AddSetting(mod, KEY, {
     type = "dropdown", key = OPEN, label = "Open the marker ring", blastaSince = "2.4",
-    values = { click = "On click", hover = "On hover" }, order = { "click", "hover" },
-    desc = "On click opens the ring when you click the arrow. On hover opens it as soon as the mouse is on the arrow, for marking quickly; it closes again when the mouse leaves the ring.",
+    values = { click = "Arrow: on click", hover = "Arrow: on hover", alt = "Alt-click on the portrait", shift = "Shift-click on the portrait" },
+    order = { "click", "hover", "alt", "shift" },
+    desc = "Arrow: on click opens the ring when you click the arrow. Arrow: on hover opens it as soon as the mouse is on the arrow, for marking quickly; it closes again when the mouse leaves the ring. Alt- or Shift-click on the portrait opens it without an arrow; a plain click on the portrait does what it always does.",
     disabled = ringOff,
 })
+local ARROW_HOVER = "target.blastaMarkerArrowHover"
+mod.defaults.target.blastaMarkerArrowHover = false
+local function byModifier(get) return get(OPEN) == "alt" or get(OPEN) == "shift" end
 extras.AddSetting(mod, OPEN, {
+    type = "toggle", key = ARROW_HOVER, label = "Show the arrow only on mouseover", blastaSince = "2.4.1",
+    desc = "The arrow stays out of sight until the mouse is on the target frame, then fades in.",
+    disabled = function(get) return ringOff(get) or byModifier(get) end,
+})
+extras.AddSetting(mod, ARROW_HOVER, {
     type = "slider", key = ARROW_KEY, label = "Marker arrow position", blastaSince = "2.4",
     min = 0, max = 355, step = 5, unit = "°",
-    desc = "Where the arrow sits on the portrait's rim, in degrees clockwise from the top: 90 is the right side, 180 the bottom. The chip that takes the marker off sits outside the ring on the same line.",
-    disabled = ringOff,
+    desc = "Where the arrow sits on the portrait's rim, in degrees clockwise from the top: 90 is the right side, 180 the bottom.",
+    disabled = function(get) return ringOff(get) or byModifier(get) end,
 })
 
 local MEDIA = DUI.MEDIA
 -- Skull first and clockwise from the top left, like the game's own order.
-local ORDER = { 8, 1, 2, 3, 4, 5, 6, 7 }
-local FIRST, STEP = 112.5, -45   -- degrees: skull's place, then one step per marker
-local OUTER = 1.8                -- the ring's outer edge, in portrait radii
-local ICON, ICON_MIN = 0.5, 14  -- a marker, in portrait radii and at least this many px
+-- Skull first and clockwise from the top, like the game's own order; the
+-- ninth place (0) takes the marker off, between the cross and the skull.
+local ORDER = { 8, 1, 2, 3, 4, 5, 6, 7, 0 }
+local FIRST, STEP = 95, -40      -- degrees: skull's place, then one step per symbol
+local OUTER = 1.65               -- the ring's outer edge, in portrait radii
+local ICON, ICON_MIN = 0.44, 12 -- a marker, in portrait radii and at least this many px
+local ICON_ROOM = 0.55           -- a marker's share of the ring's width: room left inside and out
+-- The ring's outer edge for a portrait of this reach and markers this big:
+-- wide enough that the markers keep clear of the portrait and of the edge.
+local function outerFor(reach, icon) return math.max(reach * OUTER, reach + icon / ICON_ROOM) end
 local ARROW, ARROW_MIN = 0.36, 13
 local EDGE_PX = 2                -- the ring's outer edge, in screen pixels
 local RING_OUTER = UF.RING_OUTER or 0.6   -- the band's outer edge in its image, in half widths
@@ -86,7 +101,7 @@ end
 -- square ring, its markers on the corners and the middles of the sides, and
 -- square chips in the portrait's square frame.
 local SQUARE = UF.SQUARE or 0.886   -- a square's half-side, as a share of the ring's radius
-local SQUARE_FIRST = 135            -- the skull on the top left corner, then one step per marker
+local SQUARE_FIRST = 95             -- the same places, out on the square's edge
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local CIRCLE = MEDIA .. "shape-circle.png"
 local function isSquare(shape) return shape == "square" or shape == "angled" end
@@ -100,10 +115,14 @@ local function spot(square, distance, degrees)
     end
     return x * distance, y * distance
 end
+local function markFile(n)
+    return n == 0 and (MEDIA .. "marker-clear.png") or string.format(MEDIA .. "marker-%d.png", n)
+end
 local function markAngle(square, i) return (square and SQUARE_FIRST or FIRST) + STEP * (i - 1) end
 
-local ring, under, over, arrow, clear, clearArt, glow
-local chipFrom, chipTo, chipAt = 0, 0, 0   -- the clear chip runs from the arrow out to its place
+local ring, under, over, arrow, glow
+local pick            -- a secure button over the portrait, there only while Alt or Shift is held
+local arrowWanted = 0 -- the arrow's alpha it fades to
 local marks = {}       -- { button, icon, angle }
 local radius, middle = 0, 0   -- the portrait's radius and the markers' circle, in the frame's units
 local outerR, edge = 0, 0     -- the ring's outer edge and its line's width
@@ -142,15 +161,6 @@ local function placeArt(k)
     local alpha = math.min(1, k * 1.6)
     under:SetAlpha(alpha)
     over:SetAlpha(alpha)
-    -- The clear chip rolls out of the arrow along the same line, growing.
-    if clearArt then
-        local scale = 0.6 + 0.4 * k
-        local x, y = spot(square, chipFrom + (chipTo - chipFrom) * k, chipAt)
-        clearArt:SetAlpha(alpha)
-        clearArt:SetScale(scale)
-        clearArt:ClearAllPoints()
-        clearArt:SetPoint("CENTER", ring, "CENTER", x / scale, y / scale)
-    end
     -- Blasta's Shadow Word: Death marker on the health bar would show through.
     if extras.TargetDeathMarkerAlpha then extras.TargetDeathMarkerAlpha(1 - alpha) end
     local r = radius + (middle - radius) * k
@@ -214,7 +224,7 @@ local function paintBand(f)
     if UF.RingFiles then file, lit = UF.RingFiles(cfg().portraitRingWidth, cfg().portraitRingLine, square and "square" or nil) end
     local lo, hi, r, g, b = bandColors(f)
     local gray = UF.RING_COLOR or { 0.34, 0.34, 0.36 }
-    for _, c in ipairs({ arrow, clear }) do
+    for _, c in ipairs({ arrow }) do
         if type(r) ~= "nil" then
             c.rim:SetTexture(lit)
             c.rim:SetVertexColor(r, g, b, 1)
@@ -290,7 +300,7 @@ local function build(f)
         b:SetAttribute("macrotext", "/tm " .. n)
         SecureHandlerWrapScript(b, "OnClick", ring, CLOSE_PRE, CLOSE_POST)
         local icon = over:CreateTexture(nil, "ARTWORK")
-        icon:SetTexture(string.format(MEDIA .. "marker-%d.png", n))
+        icon:SetTexture(markFile(n))
         -- No tooltip: the marker under the mouse lights up instead.
         b:SetScript("OnEnter", function() light(icon) end)
         b:SetScript("OnLeave", function() light(nil) end)
@@ -298,21 +308,10 @@ local function build(f)
         marks[i] = { button = b, icon = icon, angle = FIRST + STEP * (i - 1) }
     end
 
-    clearArt = CreateFrame("Frame", nil, f)
-    clearArt:Hide()
-    clear = chip(ring, "SecureActionButtonTemplate", clearArt)
-    clear:RegisterForClicks("AnyUp", "AnyDown")
-    clear:SetAttribute("type", "macro")
-    clear:SetAttribute("macrotext", "/tm 0")
-    SecureHandlerWrapScript(clear, "OnClick", ring, CLOSE_PRE, CLOSE_POST)
-    clear.icon:SetTexture(MEDIA .. "marker-clear.png")
-    clear:SetScript("OnEnter", function() light(clear.icon) end)
-    clear:SetScript("OnLeave", function() light(nil) end)
 
     arrow = chip(f, "SecureHandlerClickTemplate")
     arrow:RegisterForClicks("AnyUp")
     arrow:SetFrameRef("ring", ring)
-    arrow:SetFrameRef("clear", clear)
     arrow:SetAttribute("_onclick", [[
         local r = self:GetFrameRef("ring")
         if r:IsShown() then r:Hide() else r:Show() end
@@ -326,7 +325,6 @@ local function build(f)
             r:Show()
             r:RegisterAutoHide(0.4)
             r:AddToAutoHide(self)
-            r:AddToAutoHide(self:GetFrameRef("clear"))
         end
     ]])
     arrow.icon:SetTexture(MEDIA .. "ui-chevron.png")
@@ -334,10 +332,49 @@ local function build(f)
     arrow.tipHint = extras.Translate("Click: open or close the marker ring")
     arrow:Hide()
 
+    -- Alt- or Shift-click on the portrait: a secure button over it that the
+    -- game shows only while the key is held (a state driver, so in a fight
+    -- too). Without the key it isn't there, and a click on the portrait does
+    -- what it always does.
+    pick = CreateFrame("Button", nil, f, "SecureHandlerClickTemplate")
+    pick:RegisterForClicks("AnyUp")
+    pick:SetFrameRef("ring", ring)
+    pick:SetAttribute("_onclick", [[
+        local r = self:GetFrameRef("ring")
+        if r:IsShown() then r:Hide() else r:Show() end
+    ]])
+    pick:Hide()
+
+    -- The arrow only on mouseover: it fades in while the mouse is on the
+    -- target frame, the arrow or the open ring (only its alpha changes, which
+    -- a fight allows).
+    local function fadeArrow()
+        local want = 1
+        if cfg().blastaMarkerArrowHover == true then
+            local face = f.portrait
+            want = (f:IsMouseOver() or (face and face:IsMouseOver()) or arrow:IsMouseOver() or ring:IsShown()) and 1 or 0
+        end
+        if want == arrowWanted then return end
+        arrowWanted = want
+        Motion.Tween(arrow, arrow:GetAlpha(), want, 0.15, function(a) arrow:SetAlpha(a) end)
+    end
+    local function soon() C_Timer.After(0.05, fadeArrow) end
+    f:HookScript("OnEnter", fadeArrow)
+    f:HookScript("OnLeave", soon)
+    -- A portrait on its own sits in its own mover: DaylightUI's click button there.
+    if f.portraitClick then
+        f.portraitClick:HookScript("OnEnter", fadeArrow)
+        f.portraitClick:HookScript("OnLeave", soon)
+    end
+    arrow:HookScript("OnEnter", fadeArrow)
+    arrow:HookScript("OnLeave", soon)
+    ring:HookScript("OnShow", fadeArrow)
+    ring:HookScript("OnHide", soon)
+    extras.MarkerArrowFade = fadeArrow
+
     ring:HookScript("OnShow", function()
         under:Show()
         over:Show()
-        clearArt:Show()
         Motion.Tween(ring, shown, 1, OPEN_TIME, placeArt)
         Motion.Tween(arrow.icon, arrow.turn or 0, math.pi, OPEN_TIME, function(a)
             arrow.turn = a
@@ -351,7 +388,6 @@ local function build(f)
             if not ring:IsShown() then
                 under:Hide()
                 over:Hide()
-                clearArt:Hide()
             end
         end)
         Motion.Tween(arrow.icon, arrow.turn or math.pi, 0, CLOSE_TIME, function(a)
@@ -384,7 +420,10 @@ local function layout()
     local p = f.portrait
     local want = on() and p and f.portraitMode and f.portraitMode ~= "none" and mayMark()
     if not want then
-        if ring then ring:Hide(); arrow:Hide() end
+        if ring then
+            ring:Hide(); arrow:Hide()
+            UnregisterStateDriver(pick, "visibility"); pick:Hide()
+        end
         return
     end
     if not ring then build(f) end
@@ -394,7 +433,8 @@ local function layout()
     -- A square's reach is its half-side.
     if square then R = R * SQUARE end
     radius = R
-    local outer = Pixel.Snap(f, R * OUTER)
+    local icon = math.max(ICON_MIN, Pixel.Snap(f, R * ICON))
+    local outer = Pixel.Snap(f, outerFor(R, icon))
     middle = (R + outer) / 2
     for _, t in ipairs({ ring.rim, ring.veil, ring.disc }) do t:SetTexture(square and WHITE or CIRCLE) end
     local bg = Style.BACKGROUND
@@ -413,7 +453,7 @@ local function layout()
     -- The art goes where the portrait is drawn (its mover, for one on its own).
     local home = p:GetParent() or f
     local strata = p:GetFrameStrata()
-    for _, layer in ipairs({ under, over, clearArt }) do
+    for _, layer in ipairs({ under, over }) do
         if layer:GetParent() ~= home then layer:SetParent(home) end
         layer:SetFrameStrata(strata)
     end
@@ -421,7 +461,6 @@ local function layout()
     under:SetFrameLevel(math.max(1, levelP - 1))
     over:SetFrameLevel(top + 2)
 
-    local icon = math.max(ICON_MIN, Pixel.Snap(f, R * ICON))
     iconSize = icon
     for i, m in ipairs(marks) do
         local x, y = spot(square, middle, markAngle(square, i))
@@ -431,8 +470,7 @@ local function layout()
         m.button:SetFrameLevel(top + 3)
     end
 
-    -- The arrow on the portrait's rim where the player put it; the clear chip
-    -- just outside the ring on the same line.
+    -- The arrow on the portrait's rim where the player put it.
     local size = math.max(ARROW_MIN, Pixel.Snap(f, R * ARROW))
     local at = arrowAngle()
     local ax, ay = spot(square, R * 0.92, at)
@@ -440,15 +478,7 @@ local function layout()
     arrow:ClearAllPoints()
     arrow:SetPoint("CENTER", host, point, dx + ax, dy + ay)
     arrow:SetFrameLevel(top + 5)
-    local cx, cy = spot(square, outer + size * 0.2, at)
-    clear:SetSize(size, size)
-    clear:ClearAllPoints()
-    clear:SetPoint("CENTER", ring, "CENTER", cx, cy)
-    clear:SetFrameLevel(top + 5)
-    clearArt:SetSize(size, size)
-    clearArt:SetFrameLevel(top + 5)
-    chipFrom, chipTo, chipAt = R * 0.92, outer + size * 0.2, at
-    for _, b in ipairs({ arrow, clear }) do
+    for _, b in ipairs({ arrow }) do
         -- The band image's ring radius: a square's half-side is SQUARE of it.
         local rim = size / RING_OUTER / (square and SQUARE or 1)
         b.rim:SetSize(rim, rim)
@@ -458,12 +488,31 @@ local function layout()
         local inner = Pixel.Snap(f, size * 0.6)
         b.icon:SetSize(inner, inner)
     end
-    arrow:SetAttribute("blastaHover", cfg().blastaMarkerOpen == "hover" or nil)
+    -- Alt- or Shift-click on the portrait instead of the arrow.
+    local mode = cfg().blastaMarkerOpen
+    local modifier = (mode == "alt" or mode == "shift") and mode or nil
+    pick:ClearAllPoints()
+    pick:SetPoint("CENTER", host, point, dx, dy)
+    pick:SetSize(2 * R, 2 * R)
+    pick:SetFrameLevel(top + 6)
+    UnregisterStateDriver(pick, "visibility")
+    if modifier then
+        RegisterStateDriver(pick, "visibility", "[mod:" .. modifier .. "] show; hide")
+    else
+        pick:Hide()
+    end
+    arrow:SetAttribute("blastaHover", mode == "hover" or nil)
     -- On hover the ring itself answers the mouse: no tooltip over it.
     arrow.tipTitle = cfg().blastaMarkerOpen ~= "hover" and extras.Translate("Raid markers") or nil
     paintBand(f)
     placeArt(ring:IsShown() and 1 or 0)
-    arrow:Show()
+    if modifier then
+        arrow:Hide()
+    else
+        arrow:Show()
+        arrowWanted = -1
+        if extras.MarkerArrowFade then extras.MarkerArrowFade() end
+    end
 end
 
 local queued
@@ -493,7 +542,7 @@ end
 DUI.On("Login", refresh)
 DUI.On("StyleChanged", function() if ring then paint() end refresh() end)
 DUI.On("SettingChanged", function(scope, path)
-    if scope == "UnitFrames" and (path == KEY or path == OPEN or path == ARROW_KEY) then refresh() end
+    if scope == "UnitFrames" and (path == KEY or path == OPEN or path == ARROW_KEY or path == ARROW_HOVER) then refresh() end
 end)
 for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED" }) do
     DUI.RegisterEvent(event, refresh)
@@ -504,7 +553,7 @@ DUI.RegisterEvent("PLAYER_TARGET_CHANGED", function()
 end)
 DUI.RegisterEvent("GLOBAL_MOUSE_DOWN", function()
     if not (ring and ring:IsShown()) or InCombatLockdown() then return end
-    if ring:IsMouseOver() or arrow:IsMouseOver() or clear:IsMouseOver() then return end
+    if ring:IsMouseOver() or arrow:IsMouseOver() or (pick and pick:IsShown() and pick:IsMouseOver()) then return end
     ring:Hide()
 end)
 
@@ -512,7 +561,7 @@ end)
 -- portrait with the ring opening, one marker lit, and closing again, over
 -- and over while it's shown. Plain frames only; nothing is marked.
 function extras.MarkerRingPreview(parent, R)
-    local outer = R * OUTER
+    local outer = outerFor(R, math.max(ICON_MIN, R * ICON))
     local box = CreateFrame("Frame", nil, parent)
     box:SetSize(2 * outer + 16, 2 * outer + 16)
     local function layer(level)
@@ -556,7 +605,7 @@ function extras.MarkerRingPreview(parent, R)
     local icons = {}
     for i, n in ipairs(ORDER) do
         local t = high:CreateTexture(nil, "ARTWORK")
-        t:SetTexture(string.format(MEDIA .. "marker-%d.png", n))
+        t:SetTexture(markFile(n))
         icons[i] = { tex = t, angle = FIRST + STEP * (i - 1) }
     end
     local function chipArt(on, file)
@@ -572,9 +621,9 @@ function extras.MarkerRingPreview(parent, R)
         c.icon:SetPoint("CENTER")
         return c
     end
-    local arrowArt, clearArtP = chipArt(top, MEDIA .. "ui-chevron.png"), chipArt(top, MEDIA .. "marker-clear.png")
+    local arrowArt = chipArt(top, MEDIA .. "ui-chevron.png")
     local chipSize = math.max(ARROW_MIN, R * ARROW)
-    for _, c in ipairs({ arrowArt, clearArtP }) do
+    for _, c in ipairs({ arrowArt }) do
         c:SetSize(chipSize, chipSize)
         c.rim:SetSize(chipSize / RING_OUTER, chipSize / RING_OUTER)
         c.back:SetSize(chipSize * 0.9, chipSize * 0.9)
@@ -598,7 +647,7 @@ function extras.MarkerRingPreview(parent, R)
         elseif not sq and not pic.masked then pic:AddMaskTexture(mask); pic.masked = true end
         local face = sq and 2 * half * 0.86 or 2 * R * 0.78
         pic:SetSize(face, face)
-        for _, c in ipairs({ arrowArt, clearArtP }) do
+        for _, c in ipairs({ arrowArt }) do
             c.back:SetTexture(sq and WHITE or CIRCLE)
             c.back:SetVertexColor(0, 0, 0, 1)
             local rimSize = chipSize / RING_OUTER / (sq and SQUARE or 1)
@@ -611,7 +660,7 @@ function extras.MarkerRingPreview(parent, R)
         local gray = UF.RING_COLOR or { 0.34, 0.34, 0.36 }
         local file, lit = UF.RING_FILE, UF.RING_LIT_FILE
         if UF.RingFiles then file, lit = UF.RingFiles(cfg().portraitRingWidth, cfg().portraitRingLine, sq and "square" or nil) end
-        for _, t in ipairs({ band, arrowArt.rim, clearArtP.rim }) do
+        for _, t in ipairs({ band, arrowArt.rim }) do
             if type(r) ~= "nil" then t:SetTexture(lit); t:SetVertexColor(r, g, b, 1)
             elseif lo then t:SetTexture(file); t:SetVertexColor(1, 1, 1, 1); t:SetGradient("VERTICAL", lo, hi)
             else t:SetTexture(file); t:SetVertexColor(gray[1], gray[2], gray[3], 1) end
@@ -627,7 +676,7 @@ function extras.MarkerRingPreview(parent, R)
     local edgePx, iconPx = 2, math.max(ICON_MIN, R * ICON)
     local function place(k)
         local half = sq and R * SQUARE or R
-        local out = half * OUTER
+        local out = outerFor(half, iconPx)
         local middle = (half + out) / 2
         local o = half + (out - half) * k
         rim:SetSize(2 * o, 2 * o)
@@ -649,12 +698,6 @@ function extras.MarkerRingPreview(parent, R)
         arrowArt:ClearAllPoints()
         arrowArt:SetPoint("CENTER", box, "CENTER", ax, ay)
         arrowArt.icon:SetRotation(math.pi * k)
-        local scale = 0.6 + 0.4 * k
-        local cx, cy = spot(sq, half * 0.92 + (out + chipSize * 0.2 - half * 0.92) * k, at)
-        clearArtP:SetAlpha(alpha)
-        clearArtP:SetScale(scale)
-        clearArtP:ClearAllPoints()
-        clearArtP:SetPoint("CENTER", box, "CENTER", cx / scale, cy / scale)
     end
 
     -- Open, light a marker, close, rest; again while the box is shown.

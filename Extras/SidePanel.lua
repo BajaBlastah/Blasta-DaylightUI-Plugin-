@@ -61,7 +61,7 @@ local HELP = {
         Quests = "Extras for the quest log, like abandoning a quest in one step.",
     },
     world = {
-        ["World map"] = "Boat and zeppelin routes when you hover one of their symbols on the map. Zone levels are DaylightUI's own now (Game window skins → World map).",
+        ["World map"] = "Boat and zeppelin routes when you hover one of their symbols on the map. Zone levels are DaylightUI's own now (Game window skins > World map).",
         ["Zone title"] = "More on DaylightUI's zone title when you enter a zone: its level range, whether you discovered it and whether it's a rest area.",
         Loot = "Loot window icons, making room in full bags, loot rolls, and loot feed messages.",
         Chat = "Chat corners, the micro menu, and whisper windows.",
@@ -126,8 +126,8 @@ local DE = {
     ["Blasta's categories and item icons in DaylightUI's bags."] = "Blastas Kategorien und Gegenstandssymbole in DaylightUIs Taschen.",
     ["Extras for the profession window, like the golden sweep after a craft."] = "Extras für das Berufsfenster, etwa der goldene Schimmer nach dem Herstellen.",
     ["Extras for the quest log, like abandoning a quest in one step."] = "Extras für das Questlog, etwa eine Quest in einem Schritt abbrechen.",
-    ["Boat and zeppelin routes when you hover one of their symbols on the map. Zone levels are DaylightUI's own now (Game window skins → World map)."] =
-        "Schiffs- und Zeppelinrouten, wenn du auf der Karte über eines ihrer Symbole fährst. Zonenstufen hat DaylightUI jetzt selbst (Spielfenster-Skins → Weltkarte).",
+    ["Boat and zeppelin routes when you hover one of their symbols on the map. Zone levels are DaylightUI's own now (Game window skins > World map)."] =
+        "Schiffs- und Zeppelinrouten, wenn du auf der Karte über eines ihrer Symbole fährst. Zonenstufen hat DaylightUI jetzt selbst (Spielfenster-Skins > Weltkarte).",
     ["More on DaylightUI's zone title when you enter a zone: its level range, whether you discovered it and whether it's a rest area."] =
         "Mehr auf DaylightUIs Zonentitel beim Betreten einer Zone: ihr Stufenbereich, ob du sie entdeckt hast und ob sie ein Rastgebiet ist.",
     ["The look of the bar while you fly with a flight master, and of the breath and fatigue bars."] =

@@ -59,6 +59,7 @@ extras.German["Player"] = "Spieler"
 extras.German["Enemy"] = "Gegner"
 extras.German["Quest"] = "Quest"
 extras.German["Recipe"] = "Rezept"
+extras.German["Crafted item"] = "Hergestellter Gegenstand"
 extras.German["Quest item"] = "Questgegenstand"
 extras.German["Unit"] = "Einheit"
 
@@ -361,12 +362,16 @@ local function renderFacts(panel, cells, pad, y, width, textSize, minimum, item)
         strip.columns = {}
         panel.spellFacts = strip
     end
+    -- On whole screen pixels: the y comes from text heights, and at the scale
+    -- of a clicked chat link's card the inset fill could cover the bottom edge.
+    local snap = DUI.Pixel.Snap
+    pad, y, width = snap(panel, pad), snap(panel, y), snap(panel, width)
     strip:ClearAllPoints()
     strip:SetPoint("TOPLEFT", panel, "TOPLEFT", pad, -y)
     strip:SetWidth(width)
     strip:Show()
     local pixel = DUI.Pixel.Px(panel, 1)
-    local height, x = textSize + 10, 0
+    local height, x = snap(panel, textSize + 10), 0
     local spare = math.max(0, width - minimum) / #cells
     local ratio = math.min(1, width / minimum)
     for i, cell in ipairs(cells) do
@@ -818,14 +823,14 @@ local function itemHeader(tip, data)
     local id = type(link) == "string" and tonumber(link:match("item:(%d+)")) or plain(data.id)
     local item = link or (type(id) == "number" and id)
     if not item or not C_Item or not C_Item.GetItemInfo then return nil end
-    local _, _, quality, level, minLevel, category, subtype, maxStack, slot, icon, price, class, subclass = C_Item.GetItemInfo(item)
+    local _, _, quality, level, minLevel, category, subtype, maxStack, slot, icon, price, class, subclass, bindType = C_Item.GetItemInfo(item)
     slot, class = plain(slot), plain(class)
     local wearable = wearableItem(slot, class)
     local title = wearable and plain(_G[slot]) or nil
     local detail = plain(subtype) or plain(category)
     local actualLevel = link and Tip.ItemLevel and plain(Tip.ItemLevel(link)) or plain(level)
     return plain(icon), detail, plain(price), actualLevel, title, plain(quality), item, plain(maxStack),
-        plain(minLevel), class, plain(subclass), wearable, slot
+        plain(minLevel), class, plain(subclass), wearable, slot, plain(bindType)
 end
 
 local statOrder = { { 2, "Cast" }, { 1, "Cost" }, { 4, "Range" }, { 3, "Cooldown" } }
@@ -1003,8 +1008,10 @@ local function daylightAuctionRow(text, right, native)
     end
 end
 
-local function bagPriceCount(tip, item, maxStack)
-    if tip ~= GameTooltip or not item then return end
+local bagTooltip = {}
+
+function bagTooltip.Location(tip)
+    if tip ~= GameTooltip then return end
     local info = plain(tip.processingInfo) or plain(tip.info)
     if type(info) ~= "table" and tip.GetPrimaryTooltipInfo then info = plain(tip:GetPrimaryTooltipInfo()) end
     if type(info) ~= "table" or plain(info.getterName) ~= "GetBagItem" then return end
@@ -1014,6 +1021,13 @@ local function bagPriceCount(tip, item, maxStack)
     local last = (inv.NumBagSlots or NUM_BAG_SLOTS or 4) + (inv.NumReagentBagSlots or 0)
     local keyring = KEYRING_CONTAINER
     if type(bag) ~= "number" or ((bag < 0 or bag > last) and bag ~= keyring) then return end
+    return bag, plain(args[2]), last, keyring
+end
+
+function bagTooltip.PriceCount(tip, item, maxStack)
+    if not item then return end
+    local bag, _, last, keyring = bagTooltip.Location(tip)
+    if not bag then return end
     if not IsShiftKeyDown() then return 1 end
     if not (C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemInfo) then return end
     local link = type(item) == "string" and item:match("item:[^|]+")
@@ -1329,7 +1343,8 @@ local function polish(model, blocks, slotName)
         else
             -- Other addons' "Label: value" lines read as a small table.
             local label, value = (cleanText(row.text) or ""):match("^([^:|]+):%s+(.+)$")
-            if not right and label and #label <= 30 and not label:match("^%d") then
+            if not right and label and #label <= 30 and not label:match("^%d")
+                and not text:match("^%(%d+%)%s*set%s*:") then
                 row.text, row.right = label, value
                 row.rightColor = row.color
                 row.color = { 1, 0.82, 0.25 }
@@ -1769,9 +1784,9 @@ local function modelFor(tip, data)
     end
     if not (title and count and count >= 1 and count <= 64) then return end
     color = color or { 0.88, 0.90, 0.93 }
-    local icon, subtitle, price, level, slotName, itemQuality, item, maxStack, minLevel, itemClass, itemSubclass, wearable, slotKey
+    local icon, subtitle, price, level, slotName, itemQuality, item, maxStack, minLevel, itemClass, itemSubclass, wearable, slotKey, bindType
     if kind == "Item" then
-        icon, subtitle, price, level, slotName, itemQuality, item, maxStack, minLevel, itemClass, itemSubclass, wearable, slotKey =
+        icon, subtitle, price, level, slotName, itemQuality, item, maxStack, minLevel, itemClass, itemSubclass, wearable, slotKey, bindType =
             itemHeader(tip, data)
     elseif C_Spell and C_Spell.GetSpellTexture and type(plain(data.id)) == "number" then
         icon = plain(C_Spell.GetSpellTexture(data.id))
@@ -1852,7 +1867,7 @@ local function modelFor(tip, data)
     local hasAuctionPrice, auctionVendorPrice
     local auctionModule = kind == "Item" and DUI:GetModule("AuctionHouse")
     local native = auctionModule and auctionModule.ns
-    local bagCount = kind == "Item" and bagPriceCount(tip, item, maxStack)
+    local bagCount = kind == "Item" and bagTooltip.PriceCount(tip, item, maxStack)
     local countSuffix = bagCount and bagCount > 1 and (" ×" .. bagCount) or ""
     local nativeStack = countSuffix ~= "" and (not native or not native.Setting or native.Setting("tooltipStack") ~= false)
     local nativeRows
@@ -1871,6 +1886,20 @@ local function modelFor(tip, data)
     local sale, comparing, inDisenchant, disenchantAverage, seen = nil, false, false, nil, {}
     local threat, selfTarget
     local discountHeading = kind == "Spell" and extras.Translate("Training discounts")
+    local recipe = kind == "Item" and itemClass == ((Enum and Enum.ItemClass and Enum.ItemClass.Recipe) or 9)
+    local recipeBinding, recipeBound
+    if recipe then
+        -- The bag slot describes this copy of the recipe. The item data
+        -- describes how it binds before it has been acquired or used.
+        local bag, slot = bagTooltip.Location(tip)
+        if bag and type(slot) == "number" and C_Container and C_Container.GetContainerItemInfo then
+            local row = plain(C_Container.GetContainerItemInfo(bag, slot))
+            recipeBound = type(row) == "table" and plain(row.isBound) == true
+        end
+        recipeBinding = ({ [1] = ITEM_BIND_ON_PICKUP, [2] = ITEM_BIND_ON_EQUIP, [3] = ITEM_BIND_ON_USE })[bindType]
+        model.binding = recipeBound and ITEM_SOULBOUND or recipeBinding
+    end
+    local madeItem, recipeBindingSeen = false, false
     for i = 2, count do
         local sourceLine = source and plain(source[i])
         if type(sourceLine) ~= "table" then sourceLine = nil end
@@ -1893,7 +1922,7 @@ local function modelFor(tip, data)
             local lower = matchText(text)
             local zone = lower:match("^stufe %d+ · (.+)$") or lower:match("^level %d+ · (.+)$")
             if zone == matchText(questZone) then model.subtitle, text = cleanText(text), nil end
-        elseif kind == "Item" and i <= 8 then
+        elseif kind == "Item" and i <= 8 and not recipe then
             local lower = matchText(text)
             local other = matchText(right)
             local itemType, itemSlot = matchText(subtitle), matchText(slotName)
@@ -1917,7 +1946,27 @@ local function modelFor(tip, data)
                 text = nil
             end
         end
-        if kind == "Item" then
+        local madeBinding
+        if recipe and not right then
+            local lower = matchText(text)
+            local soulbound = lower == "soulbound" or lower == "seelengebunden" or lower == "gebunden"
+                or (ITEM_SOULBOUND and lower == matchText(ITEM_SOULBOUND))
+            local binding = soulbound or lower:match("^binds ") or lower:match("^wird beim ")
+                or (recipeBinding and lower == matchText(recipeBinding))
+            if binding then
+                if not madeItem and not recipeBindingSeen
+                    and (soulbound or (recipeBinding and lower == matchText(recipeBinding)) or bindType == nil) then
+                    recipeBindingSeen = true
+                    if not recipeBound or soulbound then model.binding = text end
+                    text = nil
+                else
+                    madeBinding = true
+                    text = extras.Translate("Crafted item") .. " · " .. text
+                end
+            end
+            if lower:match("^benutzen:") or lower:match("^use:") then madeItem = true end
+        end
+        if kind == "Item" and not recipe then
             if isLevelRequirement(text) then model.requirement, model.requirementColor, text = text, ink, nil end
             if isLevelRequirement(right) then model.requirement, model.requirementColor, right = right, rightInk, nil end
         end
@@ -1929,6 +1978,29 @@ local function modelFor(tip, data)
         local playerLineType = Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.QuestPlayer
         if questNames and sourceLine and playerLineType and plain(sourceLine.type) == playerLineType then
             ownerLabel = ownerLabel or questRowText(text)
+        end
+        -- A recipe spell (trainer, profession window) shows the item it makes,
+        -- with its equip effects written out ("Equip: Increases damage done
+        -- by Shadow spells... by up to 13"). They become short values like on
+        -- the item itself (+13 Shadow damage, +20 Attack Power, +15 Healing),
+        -- among its other values.
+        if kind == "Spell" and text and not right then
+            local plainLower = (cleanText(text) or ""):lower()
+            if plainLower:match("^anlegen:") or plainLower:match("^equip:") then
+                local short, color, short2, color2 = shortEffect(text)
+                if short and matchText(short) ~= plainLower:gsub("^anlegen:%s*", ""):gsub("^equip:%s*", "") then
+                    if not seen[rowKey] then
+                        local at = #blocks.values + 1
+                        for j = #blocks.values, 1, -1 do
+                            if isLevelRequirement(blocks.values[j].text) then at = j; break end
+                        end
+                        table.insert(blocks.values, at, line(short, "values", color or ink))
+                        if short2 then table.insert(blocks.values, at + 1, line(short2, "values", color2 or ink)) end
+                    end
+                    seen[rowKey] = true
+                    text = nil
+                end
+            end
         end
         if (text or right) and (ownerLabel or not seen[rowKey]) then
             seen[rowKey] = true
@@ -2005,7 +2077,10 @@ local function modelFor(tip, data)
             elseif kind == "Item" and (lower:find("damage per second", 1, true) or lower:find("schaden pro sekunde", 1, true)
                 or lower:match("^%d+ armor$") or lower:match("^%d+ rüstung$")) then
                 section = "dps"
-            elseif (kind == "Spell" and #lower > 35) or (ink and (ink[2] > ink[1] + 0.2 or #lower > 65)) then
+            elseif kind == "Item" and lower:match("^%(%d+%)%s*set%s*:") then
+                -- A full-width set bonus stays next to the two-column bonus rows.
+                section = "values"
+            elseif madeBinding or (kind == "Spell" and #lower > 35) or (ink and (ink[2] > ink[1] + 0.2 or #lower > 65)) then
                 section = "effects"
             end
             if section ~= "disenchant" then inDisenchant = false end
@@ -2177,7 +2252,12 @@ local function unfit(tip, state)
 end
 
 local function restore(tip, state, keepNativeAlpha)
-    state.awaitAlpha, state.refill = nil, nil
+    -- /blasta compare: which line gave a comparison back to the game, for a bug report.
+    if extras.blastaCompareDebug and tip ~= GameTooltip and state.alpha ~= nil and tip:IsShown() and debugstack then
+        print(("Blasta compare: %s shown as the game's (line %s, %.2f)"):format(tip.GetName and tip:GetName() or "?",
+            tostring((debugstack(2, 1, 0) or ""):match(":(%d+):")), GetTime()))
+    end
+    state.awaitAlpha, state.refill, state.holdUntil = nil, nil, nil
     if state.panel and not state.fading then state.panel:Hide() end
     unfit(tip, state)
     if state.alpha ~= nil then
@@ -2444,6 +2524,29 @@ local function place(tip, panel)
         if panel:GetScale() > 0 then
             local k = 1 / panel:GetScale()
             local top = bottom + height
+            -- DaylightUI's Disenchant staying on in the bag window: item after
+            -- item is clicked there, and a card taller than the game's tooltip
+            -- grew down over the hovered slot. It sits just above it instead.
+            local bagsModule = tip == GameTooltip and DUI:GetModule("Bags")
+            local bags = bagsModule and bagsModule.ns
+            local window = bags and bags.window
+            if bags and bags.Disenchant and bags.Disenchant.on and window and window:IsShown() then
+                local owner = tooltipOwner(tip)
+                local slotLeft, slotBottom, slotWidth, slotHeight = rectOf(owner)
+                local up, depth = owner, 0
+                while up and up ~= window and depth < 12 do
+                    up = up.GetParent and plain(up:GetParent())
+                    depth = depth + 1
+                end
+                if up == window and slotLeft then
+                    local slotTop = slotBottom + slotHeight
+                    local cardWidth, cardHeight = panel:GetWidth() * panel:GetScale(), panel:GetHeight() * panel:GetScale()
+                    if top - cardHeight < slotTop and left < slotLeft + slotWidth and left + cardWidth > slotLeft
+                        and slotTop + cardHeight <= UIParent:GetHeight() then
+                        top = slotTop + cardHeight
+                    end
+                end
+            end
             setPanelPoint(panel, "TOPLEFT", UIParent, "BOTTOMLEFT",
                 math.floor(left * k * 100 + 0.5) / 100, math.floor(top * k * 100 + 0.5) / 100)
             return true
@@ -2478,6 +2581,33 @@ local function handled(tip)
         or tip == ItemRefShoppingTooltip1 or tip == ItemRefShoppingTooltip2)
 end
 
+-- A card that is already up never hands its tooltip back to the game for a
+-- passing moment: while a tooltip is drawn again (Shift, a window redrawing
+-- it, its item data arriving, its spot not readable yet) it is briefly
+-- empty or unplaced, and giving it back then flashed the game's tooltip for a
+-- frame before the card returned. Such a moment is waited out, a few frames
+-- at most, with the game's tooltip kept hidden; only what lasts longer goes
+-- back to the game. A tooltip Blasta doesn't show at all still goes back at once.
+local schedule -- below (flush)
+local function holdOrRestore(tip, state)
+    local HOLD = 0.08
+    if state.alpha and tip:IsShown() then
+        local now = GetTime()
+        if not state.holdUntil then
+            state.holdUntil = now + HOLD
+            C_Timer.After(HOLD + 0.01, function()
+                if state.holdUntil then schedule(state) end
+            end)
+        end
+        if now < state.holdUntil then
+            if plain(tip:GetAlpha()) ~= 0 then pcall(tip.SetAlpha, tip, 0) end
+            return
+        end
+    end
+    state.holdUntil = nil
+    restore(tip, state)
+end
+
 local function refresh(tip, state)
     local hidden = state.data and plain(state.data.type) == types.Unit and Tip.HideNow and Tip.HideNow(tip)
     if not (allowed(tip) and handled(tip)) or hidden or nativeAuctionRecipe(tip) then
@@ -2488,7 +2618,9 @@ local function refresh(tip, state)
     local owner = tooltipOwner(root)
     if state.refill and owner and state.owner and owner ~= state.owner then state.refill = nil end
     if not (state.data and tip:IsShown()) then
-        if not state.refill then restore(tip, state) end
+        if not state.refill then
+            if tip:IsShown() then holdOrRestore(tip, state) else state.holdUntil = nil; restore(tip, state) end
+        end
         return
     end
     local alpha = state.alpha or plain(tip:GetAlpha())
@@ -2498,7 +2630,7 @@ local function refresh(tip, state)
     state.lineCount = plain(tip:NumLines())
     local itemID = plain(state.data.id)
     if not ok or not model then
-        if not state.refill or (state.itemID and itemID and state.itemID ~= itemID) then restore(tip, state) end
+        if not state.refill or (state.itemID and itemID and state.itemID ~= itemID) then holdOrRestore(tip, state) end
         return
     end
     local sameOwner = state.owner == owner
@@ -2527,11 +2659,11 @@ local function refresh(tip, state)
             setPanelPoint(panel, "BOTTOM", UIParent, "BOTTOMLEFT", (left + width / 2) * k, (bottom + height) * k + 6)
         else
             state.awaitPosition = true
-            restore(tip, state)
+            holdOrRestore(tip, state)
             return
         end
     end
-    state.awaitPosition = nil
+    state.awaitPosition, state.holdUntil = nil, nil
     local fingerprint = { model.title, model.subtitle or "", tostring(model.icon or ""), model.binding or "",
         tostring(model.level or ""), table.concat(model.color, ","), model.requirement or "",
         table.concat(model.requirementColor or {}, ","), tostring(model.health or ""), model.unit or "", model.rank or "",
@@ -2585,7 +2717,7 @@ local function flush()
     end
 end
 
-local function schedule(state)
+function schedule(state)
     state.dirty = true
     if not queued then queued = true; C_Timer.After(0, flush) end
 end
@@ -2790,19 +2922,29 @@ end
 -- for a moment, a little off to the side. The Blasta card fades out itself
 -- instead, the same way and for the same time.
 local Ghost = mod.ns.TipGhost
+local function finishFade(state)
+    state.fading = nil
+    state.panel:Hide()
+    state.panel:SetAlpha(1)
+end
+
 local function fadeOut(state)
     local panel = state.panel
     local M = DUI.Motion
-    if not (M and M.On and M.Tween and M.On()) or InCombatLockdown() then return end
+    -- The card lives under UIParent, not the hidden native tooltip. Skipping
+    -- its animation must still close it, including when combat starts between
+    -- OnHide and the deferred callback, or motion has been switched off.
+    if not (M and M.On and M.Tween and M.On()) or InCombatLockdown() then
+        finishFade(state)
+        return
+    end
     local run, from = {}, panel:GetAlpha()
     state.fading = run
     M.Tween(run, 0, 1, M.NORMAL, function(e)
         if state.fading == run then panel:SetAlpha(from * (1 - e)) end
     end, function()
         if state.fading ~= run then return end
-        state.fading = nil
-        panel:Hide()
-        panel:SetAlpha(1)
+        finishFade(state)
     end)
 end
 if Ghost and Ghost.Take then
@@ -2903,6 +3045,131 @@ hooksecurefunc(Tip, "OnUpdate", function(tip)
     syncComparisonPair(tip)
 end)
 
+-- Chat links: the game compares a clicked item (ItemRefTooltip) only while
+-- the mouse is on its own tooltip. Blasta's card lies over it and can be
+-- bigger or placed apart, so the mouse on the card often isn't "on" the
+-- tooltip and Shift showed nothing. While a clicked item is open, a light
+-- watcher asks for the comparison when the compare key is held over the card
+-- and puts it away when the key or the mouse leaves; the game's own
+-- comparing is left alone. Each item is asked for once per press, so an item
+-- with nothing to compare with costs nothing.
+local refWatch = CreateFrame("Frame")
+refWatch:Hide()
+local refComparing, refAsked
+local function itemRefCompare()
+    local tip = ItemRefTooltip
+    if not (tip and tip:IsShown()) then refWatch:Hide(); refComparing, refAsked = nil, nil; return end
+    if config().blastaCompare == false then return end
+    local state = states[tip]
+    local panel = state and state.panel
+    local over = (panel and panel:IsShown() and panel:IsMouseOver()) or tip:IsMouseOver()
+    local key = IsModifiedClick and IsModifiedClick("COMPAREITEMS")
+    local first, second = ItemRefShoppingTooltip1, ItemRefShoppingTooltip2
+    if over and key then
+        -- Blasta owns the comparison while the key is held over the card. The
+        -- game would put it away the moment the mouse slips off its hidden
+        -- tooltip onto the card and show it again on the way back, which
+        -- flickered; with its "comparing" mark cleared it leaves it to Blasta.
+        refComparing = true
+        tip.comparing = false
+        local ok, _, link = pcall(tip.GetItem, tip)
+        link = ok and plain(link) or nil
+        if first and not first:IsShown() and refAsked ~= (link or true)
+            and type(GameTooltip_ShowCompareItem) == "function" then
+            refAsked = link or true
+            pcall(GameTooltip_ShowCompareItem, tip)
+        end
+    else
+        refAsked = nil
+        if refComparing then
+            refComparing = nil
+            tip.comparing = false
+            if first then first:Hide() end
+            if second then second:Hide() end
+        end
+    end
+end
+refWatch:SetScript("OnUpdate", itemRefCompare)
+
+-- Items linked in chat on mouseover (DaylightUI's chat link tooltips): the
+-- tooltip belongs to the chat frame, which has no UpdateTooltip, so nothing
+-- redraws it when Shift goes down after it shows and the game never adds the
+-- comparison. Blasta asks for it on the compare key and puts it away on
+-- release (unless the game's "always compare" setting wants it). Item buttons
+-- redo their tooltip themselves and are left alone.
+local hoverComparing
+local compareDebug
+local function debugLine(tip, what)
+    if not compareDebug then return end
+    local ok, _, link = pcall(tip.GetItem, tip)
+    local owner = tooltipOwner(tip)
+    local first = tip.shoppingTooltips and tip.shoppingTooltips[1]
+    local state = states[tip]
+    print(("Blasta compare [%s] %s: item=%s owner=%s updateTooltip=%s key=%s first=%s comparing=%s card=%s over=%s cmpOn=%s"):format(
+        what, tip:GetName() or "?", tostring(ok and plain(link) ~= nil), owner and (owner.GetName and owner:GetName() or "frame") or "none",
+        tostring(owner and owner.UpdateTooltip ~= nil), tostring(IsModifiedClick and IsModifiedClick("COMPAREITEMS")),
+        tostring(first and first:IsShown()), tostring(tip.comparing), tostring(state and state.panel and state.panel:IsShown()),
+        tostring(tip:IsMouseOver() or (state and state.panel and state.panel:IsMouseOver())),
+        tostring(config().blastaCompare ~= false)))
+end
+local function hoverCompare()
+    local tip = GameTooltip
+    if not (tip and tip:IsShown()) or config().blastaCompare == false then return end
+    debugLine(tip, "hover")
+    local ok, _, link = pcall(tip.GetItem, tip)
+    if not (ok and plain(link)) then return end
+    local owner = tooltipOwner(tip)
+    if owner and owner.UpdateTooltip then return end
+    local first, second = ShoppingTooltip1, ShoppingTooltip2
+    if IsModifiedClick and IsModifiedClick("COMPAREITEMS") then
+        if first and not first:IsShown() and type(GameTooltip_ShowCompareItem) == "function" then
+            hoverComparing = true
+            pcall(GameTooltip_ShowCompareItem, tip)
+        end
+    elseif hoverComparing then
+        hoverComparing = nil
+        local always = C_CVar and C_CVar.GetCVarBool and C_CVar.GetCVarBool("alwaysCompareItems")
+        if not always then
+            if first then first:Hide() end
+            if second then second:Hide() end
+        end
+    end
+end
+local keyWatch = CreateFrame("Frame")
+keyWatch:RegisterEvent("MODIFIER_STATE_CHANGED")
+keyWatch:SetScript("OnEvent", function()
+    hoverCompare()
+    if compareDebug and ItemRefTooltip and ItemRefTooltip:IsShown() then debugLine(ItemRefTooltip, "click") end
+end)
+GameTooltip:HookScript("OnHide", function() hoverComparing = nil end)
+-- /blasta compare: prints what the comparison sees on each Shift, for a bug report.
+extras.SlashHandlers = extras.SlashHandlers or {}
+table.insert(extras.SlashHandlers, function(msg)
+    if msg:lower():match("^%s*compare") then
+        compareDebug = not compareDebug
+        extras.blastaCompareDebug = compareDebug
+        print("Blasta: comparison check " .. (compareDebug and "on - press Shift over an item" or "off"))
+        return true
+    end
+end)
+if ItemRefTooltip then
+    ItemRefTooltip:HookScript("OnShow", function() refWatch:Show() end)
+    ItemRefTooltip:HookScript("OnHide", function()
+        refWatch:Hide()
+        refComparing, refAsked = nil, nil
+    end)
+end
+
+-- A comparison was just built (the game's way or C_TooltipComparison, which
+-- DaylightUI's windows use, drawing the whole tooltip again on Shift). Its
+-- cards are made now rather than on the next frame: for that one frame the
+-- game's comparison tooltip showed, then jumped to Blasta's card.
+local function compareBuilt(root)
+    if root ~= GameTooltip and root ~= ItemRefTooltip then return end
+    if queued then pcall(flush) end
+    syncComparisonPair(root)
+end
+
 DUI.On("Login", function()
     local processor = TooltipDataProcessor
     if processor and processor.AllTypes then processor.AddTooltipPostCall(processor.AllTypes, onData) end
@@ -2916,7 +3183,15 @@ DUI.On("Login", function()
     if type(GameTooltip_ShowCompareItem) == "function" then
         -- The client restores alpha on Show(), even when the tooltip was
         -- already shown. Reapply ownership after the whole compare rebuild.
-        hooksecurefunc("GameTooltip_ShowCompareItem", syncComparisonPair)
+        hooksecurefunc("GameTooltip_ShowCompareItem", compareBuilt)
+    end
+    -- DaylightUI's windows (the profession window's made item, its vendor
+    -- and others) compare through C_TooltipComparison.CompareItem and draw
+    -- the whole tooltip again when Shift changes. That shows the comparison
+    -- again with the game's alpha, so it is put back under its card in the
+    -- same moment instead of a frame later.
+    if type(C_TooltipComparison) == "table" and type(C_TooltipComparison.CompareItem) == "function" then
+        hooksecurefunc(C_TooltipComparison, "CompareItem", function(_, tip) compareBuilt(tip) end)
     end
     local quests = extras.Compatible("Quests")
     if quests and quests.Clicks and quests.Clicks.QuestTip then
@@ -3009,9 +3284,11 @@ local function sample(kind, second)
         -- A recipe: the skill it needs, what it makes, the reagents.
         return { kind = "Item", icon = 134939, color = { 0.12, 1, 0 },
             title = t("Muster: Grünes Leinenhemd", "Pattern: Green Linen Shirt"), subtitle = t("Rezept · Schneiderei", "Recipe · Tailoring"),
+            binding = t("Seelengebunden", "Soulbound"),
             requirement = t("Benötigt Schneiderei (40)", "Requires Tailoring (40)"),
             lines = { row5(t("Benutzen: Lehrt Euch, wie man ein Grünes Leinenhemd herstellt.", "Use: Teaches you how to sew a Green Linen Shirt."), "effects", GREEN),
                 row5(t("Grünes Leinenhemd", "Green Linen Shirt"), "values"),
+                row5(t("Hergestellter Gegenstand · Wird beim Anlegen gebunden", "Crafted item · Binds when equipped"), "values"),
                 row5(t("Benötigt: Leinenstoff (3), Grobes Garn, Grüner Farbstoff", "Requires: Linen Cloth (3), Coarse Thread, Green Dye"), "values",
                     { 0.70, 0.72, 0.76 }, nil, { small = true }),
                 row5(sampleText("Sell price"), "price", nil, DUI.MoneyString and DUI.MoneyString(50) or "50c") } }

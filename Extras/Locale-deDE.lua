@@ -1,13 +1,26 @@
 local _, extras = ...
 local L = extras.German
 L["Food and drink"] = "Essen und Trinken"
+L["Health bar corner cut"] = "Abgeschrägte Ecke am Lebensbalken"
+L["Cuts a small corner on the chosen end of the health frame. An integrated power bar shares the corner."] =
+    "Schneidet am gewählten Ende eine kleine Ecke ab. Eine integrierte Ressourcenleiste teilt sich diese Ecke."
+L["Dragon behind the target frame"] = "Drache hinter dem Zielrahmen"
+L["Draws the elite and rare portrait decoration behind the target frame, its portrait and the target of target."] =
+    "Zeichnet den Drachen für Elite- und seltene Gegner hinter dem Zielrahmen, seinem Porträt und dem Rahmen „Ziel des Ziels“."
+L["Test the target dragon"] = "Zieldrachen testen"
+L["Shows an elite target so you can compare both dragon layers. Click again to end the preview."] =
+    "Zeigt ein Eliteziel, damit du beide Ebenen des Drachen vergleichen kannst. Ein weiterer Klick beendet die Vorschau."
 L["Food"] = "Essen"
 L["Drink"] = "Trinken"
 L["Show food and drink bars"] = "Essens- und Trinkleisten anzeigen"
+L["Show food and drink side by side"] = "Essen und Trinken nebeneinander anzeigen"
 L["Preview food and drink bars"] = "Essens- und Trinkleisten testen"
 L["Bar position"] = "Position der Leisten"
 L["Below the player frame"] = "Unter dem Spielerrahmen"
 L["Free position"] = "Freie Position"
+L["Below the power bar"] = "Unter der Ressourcenleiste"
+L["Free position can be moved using DaylightUI's movers. Below the power bar needs the player's power bar on its own (else they hang under the frame)."] =
+    "Die freie Position lässt sich mit DaylightUIs Movern verschieben. Unter der Ressourcenleiste braucht eine für sich allein stehende Ressourcenleiste des Spielers (sonst hängen die Leisten unter dem Rahmen)."
 L["Free position can be moved using DaylightUI's movers."] =
     "In freier Position lassen sich die Leisten im Verschiebemodus von DaylightUI platzieren."
 L["Horizontal offset"] = "Versatz links / rechts"
@@ -121,7 +134,6 @@ L["%d players"] = "%d Spieler"
 L["No groups match."] = "Keine passenden Gruppen."
 L["No players match."] = "Keine passenden Spieler."
 L["No groups match these filters"] = "Keine Gruppen passen zu diesen Filtern"
-L["Global portrait shape"] = "Globale Porträtform"
 L["New"] = "Neu"
 L["Blasta buff bars"] = "Blasta-Buffleisten"
 L["Blasta debuff bars"] = "Blasta-Debuffleisten"
@@ -198,11 +210,11 @@ L["No spell has that ID."] = "Zu dieser ID wurde kein Zauber gefunden."
 L["No aura by that name seen yet. Type its spell ID, or add it while it's on you, your target or your group."] =
     "Diese Aura wurde noch nicht erkannt. Gib ihre Zauber-ID ein oder füge sie hinzu, während sie auf dir, deinem Ziel oder deiner Gruppe aktiv ist."
 L["Debuffs on this list never show here. The game only lets addons hide a few harmless debuffs on you and your group, like Sated; the Aura Lists page marks which. Make and fill lists on Unit Frames > Aura Lists."] =
-    "Debuffs auf dieser Liste werden hier ausgeblendet. Bei dir und deiner Gruppe erlaubt das Spiel dies nur für einige harmlose Debuffs wie „Gesättigt“. Unter Einheitenrahmen → Aura-Listen sind sie gekennzeichnet und du kannst dort Listen bearbeiten."
+    "Debuffs auf dieser Liste werden hier ausgeblendet. Bei dir und deiner Gruppe erlaubt das Spiel dies nur für einige harmlose Debuffs wie „Gesättigt“. Unter Einheitenrahmen > Aura-Listen sind sie gekennzeichnet und du kannst dort Listen bearbeiten."
 L["The buffs on this list never show here. Make and fill lists on Unit Frames > Aura Lists."] =
-    "Buffs auf dieser Liste werden hier ausgeblendet. Listen findest du unter Einheitenrahmen → Aura-Listen."
+    "Buffs auf dieser Liste werden hier ausgeblendet. Listen findest du unter Einheitenrahmen > Aura-Listen."
 L["The debuffs on this list never show here. Make and fill lists on Unit Frames > Aura Lists."] =
-    "Debuffs auf dieser Liste werden hier ausgeblendet. Listen findest du unter Einheitenrahmen → Aura-Listen."
+    "Debuffs auf dieser Liste werden hier ausgeblendet. Listen findest du unter Einheitenrahmen > Aura-Listen."
 L["Shows only the buffs on this list, with the filter above still applying. An empty list shows them all. Buffs on an enemy can't be matched, so none show there while a list is picked."] =
     "Zeigt nur Buffs aus dieser Liste, die auch zum gewählten Filter passen. Eine leere Liste lässt alle passenden Buffs zu. Bei Gegnern kann das Spiel Buffs keiner Liste zuordnen. Mit ausgewählter Liste bleiben sie daher ausgeblendet."
 L["Shows only the debuffs on this list, with the filter above still applying. An empty list shows them all."] =
@@ -233,6 +245,9 @@ L["Resting icon up / down"] = "Ruhe-Zzz hoch / runter"
 L["Moves this icon from its DaylightUI position. 0 uses the default offset."] =
     "Verschiebt das Symbol von seiner DaylightUI-Position aus. Bei 0 bleibt es an dieser Position."
 L["Profiles"] = "Profile"
+L["Cut corners"] = "Abgeschrägte Ecken"
+L["Blasta's cut corner, wherever it can go: the windows, the chat, the damage meter and buff icons."] =
+    "Blastas abgeschrägte Ecke überall, wo sie hinpasst: an den Fenstern, am Chat, am Schadensmesser und an Buff-Symbolen."
 L["Combined profile"] = "Gemeinsames Profil"
 L["Export DaylightUI and Blasta"] = "DaylightUI und Blasta exportieren"
 L["Import DaylightUI and Blasta"] = "DaylightUI und Blasta importieren"
@@ -268,6 +283,8 @@ L["Hexagon"] = "Sechseck"
 L["Octagon"] = "Achteck"
 L["Applies to 2D portraits and class icons on player, target, focus and party frames. A square or angled shape selected in DaylightUI takes priority."] =
     "Gilt für 2D-Porträts und Klassensymbole auf Spieler-, Ziel-, Fokus- und Gruppenrahmen. Eine in DaylightUI gewählte eckige oder abgeschrägte Form hat Vorrang."
+L["Applies to 2D portraits and class icons on the player, target, focus, party, pet, target of target and focus target frames. A square or angled shape selected in DaylightUI takes priority."] =
+    "Gilt für 2D-Porträts und Klassensymbole auf Spieler-, Ziel-, Fokus-, Gruppen-, Begleiter-, Ziel-des-Ziels- und Fokusziel-Rahmen. Eine in DaylightUI gewählte eckige oder abgeschrägte Form hat Vorrang."
 L["Equipment check"] = "Ausrüstungscheck"
 L["Max level only"] = "Nur auf Maximalstufe"
 L["%d without enchant"] = "%d ohne Verzauberung"
@@ -589,6 +606,7 @@ L["Show a welcome message in chat at login and after reloading the interface."] 
 L["Thanks for playing! Menu via /blasta."] = "Danke fürs Spielen! Menü mit /blasta."
 L["Spellbook"] = "Zauberbuch"
 L["Missing from action bars"] = "Nicht auf einer Aktionsleiste"
+L["Not on a bar"] = "Nicht in Leisten"
 L["No spells missing from action bars."] = "Alle angezeigten aktiven Zauber liegen auf einer Aktionsleiste."
 L["Square spellbook icons"] = "Eckige Zaubersymbole"
 L["Show spell icons without rounded corners."] = "Zeigt die Symbole im Zauberbuch ohne abgerundete Ecken."
@@ -862,10 +880,10 @@ L["Everything Blasta adds, in one place."] = "Alles, was Blasta hinzufügt, an e
 L["Blasta (DaylightUI Plugin)"] = "Blasta (DaylightUI Plugin)"
 L["Blasta adds settings and refinements to DaylightUI. It's a plugin by its own author, not part of DaylightUI: please send Blasta bugs to Blasta, not to the DaylightUI team."] =
     "Blasta ergänzt DaylightUI um Einstellungen und Feinschliff. Es ist ein Plugin eines eigenen Autors und kein Teil von DaylightUI: Melde Blasta-Fehler bitte bei Blasta, nicht beim DaylightUI-Team."
-L["Frame slants, portrait shapes, party portraits and resource bar, text sizes, level badges and bar effects."] =
-    "Schrägen, Porträtformen, Gruppen-Porträts und -Ressourcenleiste, Textgrößen, Stufen-Abzeichen und Leisten-Effekte."
-L["Aura bars, aura sizes and shapes, the dispel highlight, DoT fill, finisher damage and Shadow Word: Death."] =
-    "Auraleisten, Aura-Größen und -Formen, Bannhervorhebung, DoT-Füllung, Finisher-Schaden und Schattenwort: Tod."
+L["Frame slants, portraits, party resource bar, each frame's auras, text sizes, level badges and bar effects."] =
+    "Rahmenschrägen, Porträts, Gruppen-Ressourcenleiste, die Auren jedes Rahmens, Textgrößen, Stufenabzeichen und Leisteneffekte."
+L["Aura bars, the auras' look on every frame, DoT fill, finisher damage and Shadow Word: Death."] =
+    "Aura-Leisten, das Aussehen der Auren auf allen Rahmen, DoT-Füllung, Finisher-Schaden und Schattenwort: Tod."
 L["Nameplate shape and edges, borders, names, the cast bar's entrance, aura sizes and motion."] =
     "Form und Kanten der Namensplaketten, Ränder, Namen, Einfahren der Zauberleiste, Aura-Größen und -Bewegung."
 L["Pixel-exact bars, slants, resource costs on buttons, channel ticks and food and drink bars."] =
@@ -938,8 +956,8 @@ local news = {
 }
 for k, v in pairs(news) do if not extras.German[k] then extras.German[k] = v end end
 L["Raid marker ring"] = "Markierungsring am Porträt"
-L["A small arrow on the target's portrait opens a ring with the eight raid markers. Click one to mark your target; the chip beside the arrow takes the marker off. Works in combat too."] =
-    "Ein kleiner Pfeil am Porträt des Ziels öffnet einen Ring mit den acht Zielmarkierungen. Ein Klick markiert dein Ziel, das Symbol neben dem Pfeil nimmt die Markierung wieder ab. Funktioniert auch im Kampf."
+L["A small arrow on the target's portrait opens a ring with the eight raid markers. Click one to mark your target; the crossed-out symbol in the ring takes the marker off. Works in combat too."] =
+    "Ein kleiner Pfeil am Porträt des Ziels öffnet einen Ring mit den acht Zielmarkierungen. Ein Klick markiert dein Ziel, das durchgestrichene Symbol im Ring nimmt die Markierung wieder ab. Funktioniert auch im Kampf."
 L["Raid markers"] = "Zielmarkierungen"
 L["Click: open or close the marker ring"] = "Klick: Markierungsring öffnen oder schließen"
 L["Click: mark your target"] = "Klick: Ziel markieren"
@@ -948,13 +966,45 @@ L["Click: take your target's marker off"] = "Klick: Markierung vom Ziel entferne
 L["Open the marker ring"] = "Markierungsring öffnen"
 L["On click"] = "Per Klick"
 L["On hover"] = "Per Mauszeiger"
-L["On click opens the ring when you click the arrow. On hover opens it as soon as the mouse is on the arrow, for marking quickly; it closes again when the mouse leaves the ring."] =
-    "Per Klick öffnet den Ring mit einem Klick auf den Pfeil. Per Mauszeiger öffnet ihn, sobald die Maus auf dem Pfeil ist, für schnelles Markieren; er schließt sich wieder, wenn die Maus den Ring verlässt."
 L["Marker arrow position"] = "Position des Markierungspfeils"
-L["Where the arrow sits on the portrait's rim, in degrees clockwise from the top: 90 is the right side, 180 the bottom. The chip that takes the marker off sits outside the ring on the same line."] =
-    "Wo der Pfeil am Rand des Porträts sitzt, in Grad im Uhrzeigersinn von oben: 90 ist rechts, 180 unten. Das Symbol zum Entfernen der Markierung sitzt auf derselben Linie außen am Ring."
 L["Point at it to open the marker ring"] = "Mit der Maus darauf zeigen, um den Markierungsring zu öffnen"
 
+L["Arrow: on click"] = "Pfeil: per Klick"
+L["Arrow: on hover"] = "Pfeil: per Mauszeiger"
+L["Alt-click on the portrait"] = "Alt-Klick aufs Porträt"
+L["Shift-click on the portrait"] = "Shift-Klick aufs Porträt"
+L["Arrow: on click opens the ring when you click the arrow. Arrow: on hover opens it as soon as the mouse is on the arrow, for marking quickly; it closes again when the mouse leaves the ring. Alt- or Shift-click on the portrait opens it without an arrow; a plain click on the portrait does what it always does."] =
+    "Pfeil: per Klick öffnet den Ring mit einem Klick auf den Pfeil. Pfeil: per Mauszeiger öffnet ihn, sobald die Maus auf dem Pfeil ist, für schnelles Markieren; er schließt sich wieder, wenn die Maus den Ring verlässt. Alt- oder Shift-Klick aufs Porträt öffnet ihn ganz ohne Pfeil; ein normaler Klick aufs Porträt macht weiter, was er immer macht."
+L["Show the arrow only on mouseover"] = "Pfeil nur beim Darüberfahren zeigen"
+L["The arrow stays out of sight until the mouse is on the target frame, then fades in."] =
+    "Der Pfeil bleibt unsichtbar, bis die Maus auf dem Zielrahmen ist, und blendet dann ein."
+L["Where the arrow sits on the portrait's rim, in degrees clockwise from the top: 90 is the right side, 180 the bottom."] =
+    "Wo der Pfeil am Rand des Porträts sitzt, in Grad im Uhrzeigersinn von oben: 90 ist rechts, 180 unten."
+
+L["Raid marker layer"] = "Ebene der Zielmarkierung"
+L["Behind the health bar"] = "Hinter der Gesundheitsleiste"
+L["Over the health bar"] = "Über der Gesundheitsleiste"
+L["Over everything"] = "Ganz oben"
+L["Behind the health bar is DaylightUI's own. Over the health bar puts the marker in front of the bar and its border, with the name and the numbers still in front of it. Over everything lifts it over the name and the auras too."] =
+    "Hinter der Gesundheitsleiste ist DaylightUIs eigene Ebene. Über der Gesundheitsleiste legt die Markierung vor den Balken und seinen Rahmen, Name und Zahlen bleiben davor. Ganz oben hebt sie auch über Name und Auren."
+
+L["Friendly raid marker size"] = "Zielmarkierung freundlich: Größe"
+L["Friendly raid marker position"] = "Zielmarkierung freundlich: Position"
+L["Friendly raid marker left / right"] = "Zielmarkierung freundlich: links / rechts"
+L["Friendly raid marker up / down"] = "Zielmarkierung freundlich: hoch / runter"
+L["Friendly raid marker layer"] = "Zielmarkierung freundlich: Ebene"
+L["How big the raid marker is on friendly plates. Until you change it, it follows the enemy setting; reset makes it follow again."] = "Wie groß die Zielmarkierung auf freundlichen Namensplaketten ist. Solange du sie nicht änderst, folgt sie der Einstellung für Feinde; Zurücksetzen lässt sie wieder folgen."
+L["Where the raid marker sits on friendly plates: over, under, beside or on the health bar. On plates with just a name it lines up with the name. Until you change it, it follows the enemy setting; reset makes it follow again."] = "Wo die Zielmarkierung auf freundlichen Namensplaketten sitzt: über, unter, neben oder auf der Gesundheitsleiste. Bei Plaketten nur mit Namen richtet sie sich am Namen aus. Solange du sie nicht änderst, folgt sie der Einstellung für Feinde; Zurücksetzen lässt sie wieder folgen."
+L["Nudges the raid marker on friendly plates left or right, in pixels. Until you change it, it follows the enemy setting; reset makes it follow again."] = "Verschiebt die Zielmarkierung auf freundlichen Namensplaketten nach links oder rechts, in Pixeln. Solange du sie nicht änderst, folgt sie der Einstellung für Feinde; Zurücksetzen lässt sie wieder folgen."
+L["Nudges the raid marker on friendly plates up or down, in pixels. Until you change it, it follows the enemy setting; reset makes it follow again."] = "Verschiebt die Zielmarkierung auf freundlichen Namensplaketten nach oben oder unten, in Pixeln. Solange du sie nicht änderst, folgt sie der Einstellung für Feinde; Zurücksetzen lässt sie wieder folgen."
+L["What lies in front of the raid marker on friendly plates, as Raid marker layer does for enemies. Until you change it, it follows the enemy setting; reset makes it follow again."] = "Was auf freundlichen Namensplaketten vor der Zielmarkierung liegt, wie „Ebene der Zielmarkierung“ bei Feinden. Solange du sie nicht änderst, folgt sie der Einstellung für Feinde; Zurücksetzen lässt sie wieder folgen."
+
+L["Friendly raid markers"] = "Zielmarkierungen bei Verbündeten"
+L["Friendly raid markers on their own"] = "Eigene Zielmarkierungen für Verbündete"
+L["Friendly plates get their own raid marker size, position, nudges and layer, so a marker on a friendly NPC or player can sit somewhere else than on enemies. Off: friendly plates use the enemy settings. The preview's Friendly chip shows a friendly plate with its marker; in Design mode you can drag it."] = "Freundliche Namensplaketten bekommen eigene Größe, Position, Verschiebung und Ebene für die Zielmarkierung, damit sie bei freundlichen NPCs und Spielern woanders sitzen kann als bei Feinden. Aus: Freundliche Plaketten nutzen die Einstellungen für Feinde. Der Chip „Freundlich“ in der Vorschau zeigt eine freundliche Plakette mit Markierung; im Design-Modus kannst du sie verschieben."
+L["Friendly raid marker"] = "Zielmarkierung (freundlich)"
+L["Friendly"] = "Freundlich"
+L["Enemy"] = "Feind"
 -- The lines above this point after `L = {}` went to that local table: hand
 -- them to Blasta's German table too.
 for key, value in pairs(L) do

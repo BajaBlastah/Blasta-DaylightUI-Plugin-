@@ -36,15 +36,22 @@ end
 hooksecurefunc(Style, "PaintShellColors", paint)
 
 local function detach(state)
-    for texture in pairs(state.textures) do
-        texture:RemoveMaskTexture(state.mask)
+    for texture, mask in pairs(state.textures) do
+        texture:RemoveMaskTexture(mask)
         state.textures[texture] = nil
     end
     state.line:Hide()
     if state.band then state.band:Hide() end
 end
 
-local function cut(frame, side, pixels, tile)
+local function clipCorner(state, texture, mask)
+    if not texture or state.textures[texture] then return end
+    if texture.GetNumMaskTextures and texture:GetNumMaskTextures() >= 3 then return end
+    texture:AddMaskTexture(mask)
+    state.textures[texture] = mask
+end
+
+local function cut(frame, side, pixels, tile, contents)
     local shell = frame and Style.GetShell(frame)
     if not (shell and shell.border.BOTTOM) then return 0 end
     if side ~= "left" and side ~= "right" then side = nil end
@@ -53,7 +60,10 @@ local function cut(frame, side, pixels, tile)
     local border = Pixel.Px(frame, Style.BorderPx(frame))
     local band = Style.IsHeavy(shell) and shell.band.BOTTOM and border - 2 * Pixel.Px(frame, 1) or 0
     if state and state.side == side and state.size == size and state.border == border and state.bandWidth == band then
-        return size
+        if not contents or state.contentMask then
+            for _, texture in ipairs(contents or {}) do clipCorner(state, texture, state.contentMask) end
+            return size
+        end
     end
     if state and state.side then detach(state) end
     if not side then
@@ -70,15 +80,13 @@ local function cut(frame, side, pixels, tile)
     local corner = "BOTTOM" .. edge
     local direction = side == "left" and 1 or -1
     local mask = state.mask
-    mask:SetTexture(root .. (side == "left" and "PanelCutLeft.tga" or "TooltipIconCut.tga"), "CLAMP", "CLAMP")
+    local file = root .. (side == "left" and "PanelCutLeft.tga" or "TooltipIconCut.tga")
+    mask:SetTexture(file, "CLAMP", "CLAMP")
     mask:ClearAllPoints()
     mask:SetPoint(corner, shell, corner)
     mask:SetSize(size * 64 / 14, size * 64 / 14)
     local function clip(texture)
-        if texture and not state.textures[texture] then
-            texture:AddMaskTexture(mask)
-            state.textures[texture] = true
-        end
+        clipCorner(state, texture, mask)
     end
     clip(shell.bg)
     clip(shell.bevelBottom)
@@ -91,6 +99,17 @@ local function cut(frame, side, pixels, tile)
         clip(group.BOTTOM)
         clip(group[edge])
         clip(group[corner])
+    end
+    if contents then
+        -- The fill sits above the shell. Keep it inside the diagonal border.
+        local contentMask = state.contentMask or frame:CreateMaskTexture()
+        state.contentMask = contentMask
+        contentMask:SetTexture(file, "CLAMP", "CLAMP")
+        contentMask:ClearAllPoints()
+        contentMask:SetPoint(corner, shell, corner)
+        local span = (size + border * math.sqrt(2)) * 64 / 14
+        contentMask:SetSize(span, span)
+        for _, texture in ipairs(contents) do clipCorner(state, texture, contentMask) end
     end
     local function diagonal(line, width)
         local half = border / 2

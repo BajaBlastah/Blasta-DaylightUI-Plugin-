@@ -97,14 +97,16 @@ local function rowLight(box, row, pitch, size)
     holder:SetHeight(size)
     tex:SetHeight(size * 1.6)
     local ar, ag, ab = Style.Accent()
-    Motion.Sweep(tex, holder, { width = pitch * 2.2, dur = .6, alpha = .45, color = { ar, ag, ab }, key = light })
+    -- Soft and unhurried: a faint wide light, so it reads as a glance across the row.
+    Motion.Sweep(tex, holder, { width = pitch * 3, dur = 1.1, alpha = .16, color = { ar, ag, ab }, key = light })
 end
 local function labelPulse(l)
     if not (Motion and Motion.Tween) then return end
     local ar, ag, ab = Style.Accent()
     local off = Style.INK and Style.INK.OFF or { .5, .5, .5 }
     l.blastaPulse = l.blastaPulse or {}
-    Motion.Tween(l.blastaPulse, 1, 0, .9, function(v)
+    Motion.Tween(l.blastaPulse, 1, 0, 1.2, function(v)
+        v = v * v * (3 - 2 * v)
         l:SetTextColor(off[1] + (ar - off[1]) * v, off[2] + (ag - off[2]) * v, off[3] + (ab - off[3]) * v, 1)
     end, function() Style.InkText(l, "OFF") end)
 end

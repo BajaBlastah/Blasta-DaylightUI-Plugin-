@@ -21,18 +21,19 @@ mod.defaults[KEY], mod.defaults[POSITION] = false, "right"
 local function cfg() return mod.db or mod.defaults end
 local function enabled() return cfg()[KEY] == true end
 
-local function nativeClick(name)
-    local button = _G[name]
-    if button and button.Click and button:IsEnabled() then button:Click() end
+local function ownBook()
+    local book = DUI.Book and DUI.Book.Window
+    return book and book.frame and DUI.bookOwnWindow and book.Open and book or nil
 end
 
-local function openBook(pageName, fallback)
-    local book = DUI.Book and DUI.Book.Window
-    if book and book.frame and DUI.bookOwnWindow and book.Open then
-        book.Open(pageName)
-    else
-        nativeClick(_G[fallback] and fallback or "PlayerSpellsMicroButton")
-    end
+local function craftWindow()
+    local craft = DUI.Craft
+    return craft and craft.Window
+end
+
+local function craftSpell()
+    local key = DUI.Craft and DUI.Craft.Key
+    return key and key.Spell and key.Spell() or nil
 end
 
 -- Forever exposes some Mainline buttons without the systems they open.
@@ -66,18 +67,31 @@ local function collectEntries()
     return entries
 end
 
-local function activate(entry)
+-- What a row does when clicked. The game's buttons (Shop above all) only work
+-- from a secure click, so most rows are secure buttons that click the game's
+-- button for us. Set out of combat, when the menu opens.
+local function arm(row, entry)
     local name = entry.name
+    row.after = nil
+    row:SetAttribute("type", "click")
+    row:SetAttribute("clickbutton", entry.button)
+    row:SetAttribute("spell", nil)
     if name == "SpellbookMicroButton" or name == "TalentMicroButton" then
-        openBook(name == "SpellbookMicroButton" and "spells" or "talents", name)
+        local book = ownBook()
+        if book then
+            row:SetAttribute("type", nil)
+            local page = name == "SpellbookMicroButton" and "spells" or "talents"
+            row.after = function() book.Open(page) end
+        end
     elseif name == "ProfessionMicroButton" then
-        local craft = DUI.Craft
-        local window = craft and craft.Window
-        local spell = window and craft.Key and craft.Key.Spell and craft.Key.Spell()
-        if spell and window.Switch then
-            if window.frame and DUI.Win.IsOpen(window.frame) then window.Close() else window.Switch(spell) end
-        else nativeClick(name) end
-    else nativeClick(name) end
+        -- DaylightUI's profession window opens by casting the profession, like its K key.
+        local spell = craftSpell()
+        if spell then
+            row:SetAttribute("type", "spell")
+            row:SetAttribute("spell", spell)
+        end
+    end
+    row.craft = name == "ProfessionMicroButton" and row:GetAttribute("type") == "spell"
 end
 
 local panel, trigger, pane
@@ -138,10 +152,16 @@ local function sizeMenu(menu)
 end
 
 local function fillMenu(menu, entries, onPick)
+    menu.onPick = onPick
     for i, entry in ipairs(entries) do
         local row = menu.rows[i]
         if not row then
-            row = CreateFrame("Button", nil, menu)
+            -- The options' preview gets plain rows (it can show in combat).
+            row = CreateFrame("Button", nil, menu, menu.live and "SecureActionButtonTemplate" or nil)
+            -- Both edges registered, acting on the release only (whatever the
+            -- game's "cast on key down" says), so one click is one action.
+            row:RegisterForClicks("AnyUp", "AnyDown")
+            row:SetAttribute("useOnKeyDown", false)
             row:SetPoint("TOPLEFT", menu, "TOPLEFT", 4, -6 - (i - 1) * ROW_HEIGHT)
             row:SetPoint("RIGHT", menu, "RIGHT", -4, 0)
             row:SetHeight(ROW_HEIGHT)
@@ -169,10 +189,31 @@ local function fillMenu(menu, entries, onPick)
             row:SetScript("OnEnter", function(self) self:Highlight(true); showHover(self) end)
             row:SetScript("OnLeave", function(self) self:Highlight(false); hideHover(self) end)
             row:SetScript("OnHide", hideHover)
-            row:SetScript("OnClick", function(self) if onPick then onPick(self.entry) end end)
+            -- An open profession window closes instead of casting again.
+            row:SetScript("PreClick", function(self, _, down)
+                if down or InCombatLockdown() or not self.craft then return end
+                local window = craftWindow()
+                if window and window.frame and DUI.Win.IsOpen(window.frame) then
+                    self:SetAttribute("type", nil)
+                    self.closeCraft = window
+                end
+            end)
+            row:SetScript("PostClick", function(self, _, down)
+                if down or InCombatLockdown() then return end
+                local close = self.closeCraft
+                self.closeCraft = nil
+                if close then
+                    self:SetAttribute("type", "spell")
+                    close.Close()
+                elseif self.after then
+                    self.after()
+                end
+                if menu.onPick then menu.onPick(self.entry) end
+            end)
             menu.rows[i] = row
         end
         row.entry = entry
+        if menu.live then arm(row, entry) end
         local spec = entry.spec
         local binding = publicText(entry.button.commandName) or publicText(entry.button.bindingAction) or spec[5]
         local key = type(binding) == "string" and GetBindingKey(binding)
@@ -193,13 +234,12 @@ end
 
 local function setOpen(want, instant)
     if not panel or (want and not (trigger and trigger:IsVisible() and enabled())) then return end
+    -- The rows are secure buttons: the menu only opens, moves and closes out of combat
+    -- (combat closes it at once, see PLAYER_REGEN_DISABLED below).
+    if InCombatLockdown() then return end
     opened = want
     if want then
-        fillMenu(panel, collectEntries(), function(entry)
-            if InCombatLockdown() then return end
-            setOpen(false)
-            activate(entry)
-        end)
+        fillMenu(panel, collectEntries(), function() setOpen(false) end)
         panel:SetScale(trigger:GetEffectiveScale() / UIParent:GetEffectiveScale())
         panel:SetAlpha(progress)
         anchorMenu(panel, Chat.Panel(), progress)
@@ -211,23 +251,32 @@ local function setOpen(want, instant)
         if not want then hideHover(row) end
     end
     Motion.Tween(panel, progress, want and 1 or 0, instant and 0 or 0.13, function(value)
-        if not panel:IsShown() then return end
+        if not panel:IsShown() or InCombatLockdown() then return end
         progress = value
         panel:SetAlpha(value)
         anchorMenu(panel, Chat.Panel(), value)
-    end, function() if not opened then panel:Hide() end end)
+    end, function() if not opened and panel:IsShown() and not InCombatLockdown() then panel:Hide() end end)
+end
+
+-- Combat starts: close at once, while the secure rows may still be hidden.
+local function closeNow()
+    if not panel then return end
+    opened, progress = false, 0
+    for _, row in ipairs(panel.rows) do hideHover(row) end
+    panel:Hide()
 end
 
 local function buildMenu()
     if panel then return end
     panel = createMenu(UIParent, "DaylightBlastaChatMicroMenu")
+    panel.live = true
     panel:SetFrameStrata("DIALOG")
     panel:SetClampedToScreen(true)
     panel:Hide()
     panel:SetScript("OnHide", function() opened, progress = false, 0 end)
     if UISpecialFrames then table.insert(UISpecialFrames, panel:GetName()) end
     DUI.RegisterEvent("GLOBAL_MOUSE_DOWN", function()
-        if opened and not panel:IsMouseOver() and not trigger:IsMouseOver() then setOpen(false) end
+        if opened and not InCombatLockdown() and not panel:IsMouseOver() and not trigger:IsMouseOver() then setOpen(false) end
     end)
 end
 
@@ -345,6 +394,6 @@ end)
 hooksecurefunc(Box, "Apply", syncStock)
 DUI.On("Login", syncStock)
 DUI.On("StyleChanged", function() if panel then colorLine(panel) end end)
-DUI.RegisterEvent("PLAYER_REGEN_DISABLED", function() setOpen(false, true) end)
+DUI.RegisterEvent("PLAYER_REGEN_DISABLED", closeNow)
 
 extras.Loaded("ChatMicroMenu")

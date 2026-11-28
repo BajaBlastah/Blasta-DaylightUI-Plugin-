@@ -81,8 +81,10 @@ local function rowCount()
     return math.max(1, math.floor(tonumber(db and db[ROW_COUNT]) or 1))
 end
 local function barWidth(p)
-    local w = p and p.hp and p.hp.GetWidth and p.hp:GetWidth()
-    if type(w) == "number" and w > 0 and not (issecretvalue and issecretvalue(w)) then return w end
+    if p and p.hp and p.hp.GetWidth then
+        local ok, w = pcall(p.hp.GetWidth, p.hp)
+        if ok and type(w) == "number" and not (issecretvalue and issecretvalue(w)) and w > 0 then return w end
+    end
     local db = cfg()
     return tonumber(db and db.width) or 170
 end
@@ -101,6 +103,14 @@ local function fitSize(p)
     local height = math.max(1, math.floor(heightOf(row, base) * width / base + .5))
     return width, height
 end
+
+local function placeFitted(f, p)
+    local width = fitSize(p)
+    if not width then return end
+    local n = perRow()
+    pcall(f.SetFlowLayoutMaximumLineSize, f, n * width + (n - 1) * GAP())
+end
+
 local function rowGap()
     local db = cfg()
     return tonumber(db and db[ROW_GAP]) or 0
@@ -231,15 +241,21 @@ local function iconOf(button)
     return icon
 end
 
+local resizing
 local function fitButton(button, width, height, plate, relayout)
-    if (relayout or height ~= nativeHeight(width)) and not pcall(button.SetSize, button, width, height) then return false end
+    if relayout or height ~= nativeHeight(width) then
+        local previous = resizing
+        resizing = button
+        local ok = pcall(button.SetSize, button, width, height)
+        resizing = previous
+        if not ok then return false end
+    end
     local icon = iconOf(button)
     if not icon then return false end
     return pcall(icon.SetTexCoord, icon, Sizes.IconCoords(width, height, DUI.Pixel.Px(plate, Auras.BORDER_PX)))
 end
 
--- Whether a button's size differs from w x h. nil when it can't be read
--- (closed to addons, or secret): then only new buttons are fitted.
+-- Whether a button's size differs from w x h. Returns nil for unreadable sizes.
 local function offSize(button, w, h)
     local ok, bw, bh = pcall(function() return button:GetWidth(), button:GetHeight() end)
     if not ok or type(bw) ~= "number" or type(bh) ~= "number" then return nil end
@@ -274,8 +290,35 @@ local function layoutGroups(p)
     end
 end
 
+local queueFit
+local watched = setmetatable({}, { __mode = "k" })
+
+-- Reused aura buttons can be resized by the client after UNIT_AURA and the
+-- queued pass. Watch the actual size without polling or reading aura data.
+local function watchDebuff(button, plate, width, height, custom)
+    local state = watched[button]
+    if not state then
+        if not custom or not button.HookScript then return end
+        state = {}
+        local ok = pcall(button.HookScript, button, "OnSizeChanged",
+            extras.SafeHook("NameplateAuraSizes.DebuffSizeChanged", function(frame, w, h)
+                if resizing == frame or not state.width or not plate.blastaAuraUnit then return end
+                if issecretvalue and (issecretvalue(w) or issecretvalue(h)) then
+                    queueFit(plate)
+                elseif type(w) == "number" and type(h) == "number"
+                    and (math.abs(w - state.width) > 0.5 or math.abs(h - state.height) > 0.5) then
+                    queueFit(plate)
+                end
+            end))
+        if not ok then return end
+        watched[button] = state
+    end
+    state.width, state.height = custom and width or nil, height
+end
+
 local fitted = setmetatable({}, { __mode = "k" })
 local function adjust(p, relayout)
+    local complete = true
     for what, c in pairs(p.auras or {}) do
         local buttons = c.buttons
         local count = buttons and #buttons or 0
@@ -286,53 +329,58 @@ local function adjust(p, relayout)
         local width = row and widthOf(row) or 0
         local fw, fh
         if what == "debuffs" and width > 0 then fw, fh = fitSize(p) end
-        if fw then
+        if width > 0 then
+            local height = fh or heightOf(row, width)
+            local custom = fw ~= nil or height ~= nativeHeight(width)
+            width = fw or width
             for i = 1, count do
                 local b = buttons[i]
-                if relayout or i >= first or offSize(b, fw, fh) ~= false then
-                    if not fitButton(b, fw, fh, p, true) then break end
-                end
-                fitted[c] = math.max(fitted[c] or 0, i)
-            end
-        elseif width > 0 then
-            local height = heightOf(row, width)
-            local custom = height ~= nativeHeight(width)
-            for i = 1, count do
-                local b = buttons[i]
+                if what == "debuffs" then watchDebuff(b, p, width, height, custom) end
                 local fresh = relayout or i >= first
+                local ok = true
                 if fresh or (custom and offSize(b, width, height) ~= false) then
-                    if not fitButton(b, width, height, p, fresh or custom) then break end
+                    ok = fitButton(b, width, height, p, fresh or custom)
                 end
-                fitted[c] = math.max(fitted[c] or 0, i)
+                if not ok then
+                    complete = false
+                elseif i == (fitted[c] or 0) + 1 then
+                    fitted[c] = i
+                end
             end
         end
     end
+    return complete
 end
 
+-- A plate can first appear during combat. Try the update on that plate and
+-- keep a full layout pending if the client is restricting aura frames.
 local held = setmetatable({}, { __mode = "k" })
 local function flushHeld()
-    for plate, relayout in pairs(held) do
+    for plate in pairs(held) do
         held[plate] = nil
-        if plate.blastaAuraUnit then
-            if relayout then layoutGroups(plate) end
-            adjust(plate, relayout)
+        if plate.blastaAuraUnit and (blastaActive() or rowGap() ~= 0) then
+            layoutGroups(plate)
+            local debuffs = plate.auras and plate.auras.debuffs
+            if debuffs then placeFitted(debuffs, plate) end
+            adjust(plate, true)
         end
     end
 end
 local function adjustLater(p, relayout)
-    if DUI.Restricted() then
-        local alreadyQueued = next(held) ~= nil
-        held[p] = held[p] or relayout
-        if not alreadyQueued then DUI.AfterRestrictions(flushHeld, "blasta:nameplate-aura-size") end
-    else
-        adjust(p, relayout)
+    local restricted = DUI.Restricted()
+    -- Existing locked buttons are handled by the container layout and the
+    -- synchronous initializer. Retry newly assigned or reset sizes if writable.
+    local complete = adjust(p, relayout and not restricted)
+    if restricted and (relayout or not complete) and not held[p] then
+        held[p] = true
+        DUI.AfterRestrictions(flushHeld, "blasta:nameplate-aura-size")
     end
 end
 
--- The client appends buttons after layout. Revisit only the new indices.
+-- The client can size a new or reused button after its initializer has run.
 local byUnit, pending = {}, {}
 local needsUpdate
-local function queueFit(p)
+queueFit = function(p)
     if not blastaActive() then return end
     pending[p] = true
     if needsUpdate then return end
@@ -359,12 +407,11 @@ local function fitOne(btn, p, what)
     if width <= 0 then return end
     local fw, fh
     if what == "debuffs" then fw, fh = fitSize(p) end
-    if fw then
-        fitButton(btn, fw, fh, p, true)
-    else
-        local height = heightOf(row, width)
-        fitButton(btn, width, height, p, height ~= nativeHeight(width))
-    end
+    local height = fh or heightOf(row, width)
+    local custom = fw ~= nil or height ~= nativeHeight(width)
+    width = fw or width
+    if what == "debuffs" then watchDebuff(btn, p, width, height, custom) end
+    fitButton(btn, width, height, p, custom)
 end
 if Style and Style.PlaceAuraHalo then
     hooksecurefunc(Style, "PlaceAuraHalo", extras.SafeHook("NameplateAuraSizes.Halo", function(_, btn)
@@ -437,13 +484,6 @@ end
 -- drawn middle happens where the spot is laid out (NameplateShape). The
 -- client fills a row from the left, so a part-filled top row starts at the
 -- block's left edge.
-local function placeFitted(f, p)
-    local fw = fitSize(p)
-    if not fw then return end
-    local n = perRow()
-    pcall(f.SetFlowLayoutMaximumLineSize, f, n * fw + (n - 1) * GAP())
-end
-
 local place = Auras.Place
 function Auras.Place(f, what, at, p, ...)
     local a, b = place(f, what, at, p, ...)

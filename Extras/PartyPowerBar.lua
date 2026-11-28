@@ -166,13 +166,23 @@ me.Wrap(power, "LayoutLine", function(layoutLine, frame, cfg, text, side, cut, s
 
     local left, right = edges.Read(cfg, "blastaPowerLeft", "blastaPowerRight", "bottom", "top")
     local height = line:GetHeight()
-    local edgeCut = math.min(line:GetWidth() / 4, pixel.Snap(line, height * UF.SLANT))
+    local edgeCut = math.min(line:GetWidth() / 4, pixel.Snap(line, height * (UF.AngleOf and UF.AngleOf(cfg.ownAngle, cfg.lean) or UF.SLANT)))
     edges.Apply(line, left, right, edgeCut)
     local fill = line.set.power
     local endSide = frame.growLeft and "left" or "right"
     -- The fill sits one border inside the line. Computed rather than read, since
     -- its anchors were just set and may not be resolved yet.
     local border = pixel.Px(line, style.BorderPx(line))
+    -- DaylightUI 2.4.1 starts the line's fill where the portrait's ring crosses
+    -- it (PowerBar.LayoutLine). The compact bar sits apart from the ring, so
+    -- its fill runs from end to end again, its empty part with it.
+    if fill and (frame.powerRing or 0) > 0 then
+        fill:ClearAllPoints()
+        fill:SetPoint("TOPLEFT", line, "TOPLEFT", border, -border)
+        fill:SetPoint("BOTTOMRIGHT", line, "BOTTOMRIGHT", -border, border)
+        if UF.BackToBorder then UF.BackToBorder(fill, nil, 0) end
+        frame.powerRing = 0
+    end
     local fillHeight = math.max(0, height - 2 * border)
     edges.Fill(fill, endSide, height > 0 and edgeCut * fillHeight / height or 0, frame.growLeft and left or right)
     UF.LayoutPowerExtras(frame, settings, text, nil, 0, height, true, edgeCut + 4)

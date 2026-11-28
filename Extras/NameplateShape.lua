@@ -6,6 +6,13 @@ local Body, Plate, Cast, Power = ns and ns.Body, ns and ns.Plate, ns and ns.Cast
 if not (Body and Plate and Cast and Power and Body.Layout and Body.FitBar and Plate.LayoutRing
     and Plate.ShowRing and Plate.DropRing and Cast.Layout and Cast.Stop and Cast.Update
     and Cast.Kicked and Cast.ShowSample and Power.Layout and Plate.Layout) then return end
+
+-- The angled end as a share of the bar's height: DaylightUI's Slant angle
+-- setting (Plate.Slant, 2.4.3), else its fixed default.
+local function slant()
+    if Plate.Slant then return Plate.Slant(ns.cfg) end
+    return Plate.SLANT or 0.6
+end
 local Style, Motion = DUI.Style, DUI.Motion
 local Edges = extras.Edges
 
@@ -145,7 +152,7 @@ function Body.Layout(body, cutTop, cutBottom)
             local cfg = ns.cfg or {}
             local W, hh = hp:GetWidth(), hp:GetHeight()
             local H = tonumber(cfg.castHeight) or 10
-            local c = nativeCut > 0 and nativeCut or H * Plate.SLANT
+            local c = nativeCut > 0 and nativeCut or H * slant()
             local left = custom.left == "follow" and leftDirection(cfg) or custom.left
             local right = custom.right == "follow" and rightDirection(cfg) or custom.right
             local x0 = (custom.healthLeft or 0) - (left == "bottom" and c or 0)
@@ -185,7 +192,7 @@ function Body.Layout(body, cutTop, cutBottom)
     body.shell:SetFrameLevel(body.holder:GetFrameLevel())
     Style.Seams(frame, o.joined, false)
     if custom then
-        local cut = math.min(g.W / 4, nativeCut > 0 and nativeCut or g.H * Plate.SLANT)
+        local cut = math.min(g.W / 4, nativeCut > 0 and nativeCut or g.H * slant())
         local left = custom.left == "follow" and leftDirection(ns.cfg) or custom.left
         local right = custom.right == "follow" and rightDirection(ns.cfg) or custom.right
         g.leftTop, g.leftBottom = left == "bottom" and cut or 0, left == "top" and cut or 0
@@ -199,7 +206,7 @@ function Body.Layout(body, cutTop, cutBottom)
     end
     local ref = o.joined and o.ref or nil
     local span = ref and ref.height or g.H
-    local cut = g.angled and g.cutBottom or math.min(g.W / 4, span * Plate.SLANT)
+    local cut = g.angled and g.cutBottom or math.min(g.W / 4, span * slant())
     local left = leftDirection(ns.cfg)
     local y = math.max(0, span - g.H)
     g.leftTop, g.leftBottom = cut * y / span, cut

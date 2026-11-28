@@ -352,30 +352,42 @@ local function paintLevel(slot, item, show)
     badge:Show()
 end
 
-hooksecurefunc(slots, "Paint", extras.SafeHook("CharacterPanel.Paint", function(slot, item)
+-- The quality border round a slot's icon: the setting's thickness in screen
+-- pixels. The frame steps out by exactly that many pixels at the window's
+-- current scale, so the ring stays even when the window is scaled (Ctrl +
+-- mouse wheel); a new scale lays it out again.
+function extras.SlotBorder(slot)
     if not playerSlots[slot] then return end
     local on = enabled()
     local edge = slot.edge
     local shell = edge and edge.shell
-    if shell and shell.opts and edge.frame then
-        local original = playerSlots[slot]
-        local px = on and (get("border") or 3) or original.border
-        local corner = original.corner
-        if on and get("square") ~= false then corner = 0 end
-        if shell.opts.borderPx ~= px or shell.opts.cornerPx ~= corner then
-            shell.opts.borderPx, shell.opts.cornerPx = px, corner
-            local pad = px or slots.EDGE
-            edge.frame:ClearAllPoints()
-            edge.frame:SetPoint("TOPLEFT", slot.icon, "TOPLEFT", -pad, pad)
-            edge.frame:SetPoint("BOTTOMRIGHT", slot.icon, "BOTTOMRIGHT", pad, -pad)
-            style.LayoutShell(shell)
-        end
+    if not (shell and shell.opts and edge.frame) then return end
+    local original = playerSlots[slot]
+    local px = on and (get("border") or 3) or original.border
+    local corner = original.corner
+    if on and get("square") ~= false then corner = 0 end
+    local scale = slot.GetEffectiveScale and slot:GetEffectiveScale() or 1
+    if shell.opts.borderPx ~= px or shell.opts.cornerPx ~= corner or shell.blastaScale ~= scale then
+        shell.opts.borderPx, shell.opts.cornerPx = px, corner
+        shell.blastaScale = scale
+        local pad = DUI.Pixel and DUI.Pixel.Px and DUI.Pixel.Px(edge.frame, px or slots.EDGE) or (px or slots.EDGE)
+        edge.frame:ClearAllPoints()
+        edge.frame:SetPoint("TOPLEFT", slot.icon, "TOPLEFT", -pad, pad)
+        edge.frame:SetPoint("BOTTOMRIGHT", slot.icon, "BOTTOMRIGHT", pad, -pad)
+        style.LayoutShell(shell)
+        if slot.blastaQualityGradient then slot.blastaQualityGradient.blastaEdge = nil end
     end
+end
+
+hooksecurefunc(slots, "Paint", extras.SafeHook("CharacterPanel.Paint", function(slot, item)
+    if not playerSlots[slot] then return end
+    local on = enabled()
+    extras.SlotBorder(slot)
     local equipment = not item.empty and not item.ammo and not char.Gear.NO_LEVEL[item.key]
     if checkSupported then
         local state = playerSlots[slot]
         state.missingEnchant, state.lowDurability = false, false
-        if equipment and checkEnabled() then
+        if equipment and checkEnabled() and not state.other then
             if enchantSlots[item.key] and item.id then
                 local link = GetInventoryItemLink("player", item.id)
                 if readable(link, "string") then
@@ -528,6 +540,19 @@ hooksecurefunc(pageAPI, "Build", extras.SafeHook("CharacterPanel.Build", functio
     end
     if checkSupported then buildCheck(page) end
 end))
+
+-- Someone else's slots (the inspect window) get the same look: border, quality
+-- gradient, item level badge. Their enchants and durability aren't checked
+-- against your own gear.
+function extras.AdoptCharacterSlots(list)
+    for _, slot in pairs(list or {}) do
+        if not playerSlots[slot] then
+            local shell = slot.edge and slot.edge.shell
+            local opts = shell and shell.opts
+            playerSlots[slot] = { border = opts and opts.borderPx, corner = opts and opts.cornerPx, other = true }
+        end
+    end
+end
 
 DUI.On("SettingChanged", function(scope, key)
     if scope == ADDON and type(key) == "string" and key:sub(1, #root + 1) == root .. "." and page and page:IsVisible() then

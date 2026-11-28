@@ -64,7 +64,13 @@ local function migrateProfiles()
 	}
 	for _, profile in pairs(DUI.DB.Root().profileData) do
 		local modules = type(profile) == "table" and profile.modules
-		if type(modules) == "table" and ns.MigratePortraitShape then ns.MigratePortraitShape(profile) end
+		-- Blasta's own portrait shapes are gone (2.4.4): their saved pick goes too,
+		-- and the portraits show DaylightUI's own shape again.
+		local frames = type(modules) == "table" and modules.UnitFrames
+		local looks = type(frames) == "table" and frames.portraits
+		if type(looks) == "table" then
+			looks.blastaPortraitShape, looks.blastaPortraitInBar, looks.blastaPortraitInBarOpacity = nil, nil, nil
+		end
 		if type(modules) == "table" then retireEnds(modules) end
 		local previous = type(modules) == "table" and modules[old]
 		if type(previous) == "table" then
@@ -121,10 +127,15 @@ end
 
 function ns.RegisterSettings(pages)
 	defaults.auraReminder = ns.AuraReminderDefaults
+	defaults.missingBuffCut = true
 	defaults.auraIconCorners = false
 	defaults.experienceStyle = ns.ExperienceDefaults
 	defaults.squareSpellbookIcons = false
 	defaults.talentWorkbench = true
+	defaults.guildWindow = true
+	defaults.collectionsWindow = true
+	defaults.lfgZoneDefault = true
+	defaults.blastaWindows = true
 	defaults.windowCorners = false
 	defaults.characterPanel = ns.CharacterPanelDefaults
 	defaults.zoneTitleExtras = ns.ZoneTitleExtrasDefaults

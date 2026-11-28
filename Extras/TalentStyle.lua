@@ -36,16 +36,23 @@ local function paint(b)
 end
 hooksecurefunc(Talents, "PaintTile", paint)
 
--- A talent that becomes available fades from gray into its colors along with
--- DaylightUI's own wake (bump and warm flash), instead of switching at once.
--- A gray copy of the icon lies on top and fades out on DaylightUI's shared
--- tween driver: no frame of its own, nothing running once it's done. The copy
--- is made the first time a tile wakes. With motion off, nothing changes.
+-- A talent that becomes available wakes gently in Blasta's layout: it eases from
+-- gray into its colors while a soft warm glow swells and settles over it, both
+-- with a smooth in-and-out curve. DaylightUI's own wake (a 1.18 bump and a flash
+-- that starts at full strength) is left out there, since a whole row of them read
+-- as a hard flicker. Tiles still wake left to right, a step apart. Runs on
+-- DaylightUI's shared tween driver: nothing running once it's done. With motion
+-- off, nothing; DaylightUI's own trees keep DaylightUI's wake.
 local Motion = DUI.Motion
-local GRAY_LIGHT, FADE = .42, .45
+local GRAY_LIGHT = .42
+local WAKE = { dur = .7, glow = .3, peak = .45 }   -- seconds; glow's top alpha; where in the wake it peaks
+local function smooth(t) return t * t * (3 - 2 * t) end
 if Motion and Motion.On and Motion.Tween and Talents.Wake then
-    hooksecurefunc(Talents, "Wake", extras.SafeHook("TalentStyle.Wake", function(b, delay)
-        if not (b and b.box and b.box.blastaTalentStyle and b.icon and Motion.On()) then return end
+    local nativeWake = Talents.Wake
+    function Talents.Wake(b, delay, ...)
+        if not (b and b.box and b.box.blastaTalentStyle and b.icon and Motion.On()) then
+            return nativeWake(b, delay, ...)
+        end
         local gray = b.blastaWakeGray
         if not gray then
             gray = b:CreateTexture(nil, "ARTWORK", nil, 1)
@@ -59,13 +66,31 @@ if Motion and Motion.On and Motion.Tween and Talents.Wake then
         gray:SetVertexColor(GRAY_LIGHT, GRAY_LIGHT, GRAY_LIGHT, 1)
         gray:SetAlpha(1)
         gray:Show()
-        local function fade()
-            Motion.Tween(gray.key, 1, 0, FADE, function(v) gray:SetAlpha(v) end, function() gray:Hide() end)
+        local flash = b.flash
+        if flash then
+            if flash.__duiFlash then flash.__duiFlash:Stop() end
+            flash:SetAlpha(0)
+            flash:Hide()
         end
-        -- Gray at once (the tile is already painted in color), fading when
-        -- DaylightUI's wake for this tile starts.
-        if delay and delay > 0 then C_Timer.After(delay, fade) else fade() end
-    end))
+        local function go()
+            if not (b:IsVisible() and b.node) then gray:Hide(); return end
+            b.woke = (b.woke or 0) + 1
+            if flash then flash:SetAlpha(0); flash:Show() end
+            Motion.Tween(gray.key, 0, 1, WAKE.dur, function(p)
+                gray:SetAlpha(1 - smooth(p))
+                if flash then
+                    -- Up to the peak and back down, both eased: no hard start.
+                    local g = p < WAKE.peak and smooth(p / WAKE.peak) or smooth((1 - p) / (1 - WAKE.peak))
+                    flash:SetAlpha(WAKE.glow * g)
+                end
+            end, function()
+                gray:Hide()
+                if flash then flash:SetAlpha(0); flash:Hide() end
+            end)
+        end
+        -- Gray at once (the tile is already painted in color), waking in turn.
+        if delay and delay > 0 then C_Timer.After(delay, go) else go() end
+    end
 end
 
 local fillTree = Talents.FillTree
@@ -161,6 +186,49 @@ function Talents.Layout(page, data, ...)
     layingOut, Talents.HEAD, Talents.GAP = previous, head, gap
     if not ok then error(err, 0) end
 end
+
+-- The inspect window's talents in the same layout: DaylightUI fills its trees
+-- without the book's Layout, so the fill runs inside the same setup (taller
+-- header, gaps, threshold gutter) the book gets. Wrapped where the window keeps
+-- it: its built page list when it's built already (DaylightUI may build it
+-- before Blasta loads), else the page list it will be built from.
+local function inLayout(fn, ...)
+    if not enabled() then return fn(...) end
+    local previous, head, gap = layingOut, Talents.HEAD, Talents.GAP
+    if not previous then daylightHead, daylightGap = head, gap end
+    layingOut = true
+    Talents.HEAD, Talents.GAP = 48, 18
+    local out = { pcall(fn, ...) }
+    layingOut, Talents.HEAD, Talents.GAP = previous, head, gap
+    if not out[1] then error(out[2], 0) end
+    return unpack(out, 2)
+end
+extras.InTalentLayout = inLayout
+local Insp = DUI.Inspect
+local function wrapFill(def)
+    if type(def) ~= "table" or type(def.Fill) ~= "function" or def.blastaTalentLayout then return end
+    def.blastaTalentLayout = true
+    local fill = def.Fill
+    def.Fill = function(page, ...)
+        -- A switch of the setting redraws trees that were drawn the other way.
+        -- (The inspect window's trees also follow Blasta's window style switch.)
+        local want = enabled() and DUI:Get(ADDON, "blastaWindows") ~= false
+        if not want then
+            if page and page.blastaTalentLayout ~= false then page.drawn, page.blastaTalentLayout = nil, false end
+            return fill(page, ...)
+        end
+        if page and page.blastaTalentLayout ~= want then page.drawn, page.blastaTalentLayout = nil, want end
+        return inLayout(fill, page, ...)
+    end
+end
+local function wrapInspect()
+    if not Insp then return end
+    for _, p in ipairs(Insp.PAGES or {}) do if p.id == "talents" then wrapFill(p) end end
+    local f = Insp.Window and Insp.Window.frame
+    if f and f.defs then wrapFill(f.defs.talents) end
+end
+wrapInspect()
+DUI.On("Login", wrapInspect)
 
 DUI.On("SettingChanged", function(scope, setting)
     if scope == ADDON and setting == key then

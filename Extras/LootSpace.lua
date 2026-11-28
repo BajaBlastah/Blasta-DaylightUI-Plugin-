@@ -721,6 +721,15 @@ if Style.Shell then
     end)
 end
 
+-- A loot row's slot. The game's GetSlotIndex reads the row's list entry, which
+-- a row only has once the loot list has handed it one; DaylightUI can repaint
+-- the button before that (or after the row was given back), and then the call
+-- itself fails. No slot yet just means: style it on its next Init.
+local function slotOf(row)
+    local ok, slot = pcall(row.GetSlotIndex, row)
+    if ok then return plain(slot) end
+end
+
 function styleRow(row)
     local btn = row.Item
     if not (btn and btn.HookScript and row.GetSlotIndex) then return end
@@ -729,7 +738,7 @@ function styleRow(row)
         state = { row = row }
         borders[btn] = state
         btn:HookScript("OnMouseDown", function()
-            if active then lastSlot = plain(row:GetSlotIndex()) end
+            if active then lastSlot = slotOf(row) end
         end)
         btn:HookScript("OnShow", function() DUI.SafeCall(styleRow, row); styleSoon(row) end)
         -- Recycled rows can restore their original art without a list relayout.
@@ -747,7 +756,7 @@ function styleRow(row)
             state.overlay = overlay
             state.lines = lootOutline(overlay)
         end
-        local slot = plain(row:GetSlotIndex())
+        local slot = slotOf(row)
         local quality, quest
         if type(slot) == "number" then
             local _, _, _, _, q, _, isQuestItem, questID = GetLootSlotInfo(slot)
@@ -843,6 +852,11 @@ local function showBlocked()
     if not (blocked and active and useBlasta()) then return end
     local loot = type(lastSlot) == "number" and incoming(lastSlot)
     local snapshot
+    if loot and not InCombatLockdown() then
+        snapshot = bagSnapshot()
+        local _, room = scan(loot, snapshot, true)
+        if room >= loot.count then loot = nil end
+    end
     if not loot then
         for i = 1, GetNumLootItems() do
             local found = incoming(i)
@@ -860,7 +874,13 @@ local function showBlocked()
 end
 
 local soon = DUI.Soon(function()
-    if blocked then showBlocked() elseif target then refresh() end
+    if blocked then
+        -- Autoloot can report full bags before the loot events reach us.
+        -- Discard errors from outside looting after giving those events a frame.
+        if active then showBlocked() else blocked = nil end
+    elseif target then
+        refresh()
+    end
 end)
 local queueStyle = DUI.Soon(watch)
 local function opened()
@@ -878,7 +898,7 @@ DUI.RegisterEvent("UI_ERROR_MESSAGE", function(_, code, message)
     code, message = plain(code), plain(message)
     if (LE_GAME_ERR_INV_FULL and code == LE_GAME_ERR_INV_FULL) or (LE_GAME_ERR_BAG_FULL and code == LE_GAME_ERR_BAG_FULL)
         or (ERR_INV_FULL and message == ERR_INV_FULL) or (ERR_BAG_FULL and message == ERR_BAG_FULL) then
-        if active and not pending and useBlasta() then
+        if not pending and useBlasta() then
             blocked = true
             soon()
         end
@@ -892,8 +912,12 @@ DUI.RegisterEvent("GET_ITEM_INFO_RECEIVED", function(_, id, ok)
         if ok and (blocked or target) then soon() end
     end
 end)
-DUI.RegisterEvent("BAG_UPDATE_DELAYED", function() if target then soon() end end)
-DUI.RegisterEvent("LOOT_SLOT_CHANGED", function() if active then queueStyle() end end)
+DUI.RegisterEvent("BAG_UPDATE_DELAYED", function() if target or blocked then soon() end end)
+DUI.RegisterEvent("LOOT_SLOT_CHANGED", function()
+    if not active then return end
+    queueStyle()
+    if blocked then soon() end
+end)
 DUI.RegisterEvent("CURSOR_UPDATE", function()
     local action = pending
     if not action then return end

@@ -430,3 +430,19 @@ function extras.FrameShapeOption(addon, root, getConfig)
         default = inherited,
     }
 end
+
+-- DaylightUI's bag buttons pass a hint as a function and fall back to the
+-- function itself when it has nothing to say (the Disenchant button while
+-- Disenchant stays on), and the tooltip then fails on it (Tips.lua:160).
+-- A hint that isn't text is left out, which is what that button meant.
+do
+    local Tips = DUI.Tips
+    if Tips and type(Tips.Hint) == "function" and not Tips.blastaHintGuard then
+        local hint = Tips.Hint
+        Tips.Hint = function(text, ...)
+            if type(text) ~= "string" then return end
+            return hint(text, ...)
+        end
+        Tips.blastaHintGuard = true
+    end
+end

@@ -261,8 +261,9 @@ function extras.AuraBarPreviewCount(container)
     return previewCounts[container]
 end
 local placeGroups = Groups.Place
-function Groups.Place(set, frame, all, box)
-    if not set or type(all) ~= "table" then return placeGroups(set, frame, all, box) end
+-- ...: DaylightUI's further arguments (2.4.1: the frame's icon border look).
+function Groups.Place(set, frame, all, box, ...)
+    if not set or type(all) ~= "table" then return placeGroups(set, frame, all, box, ...) end
     local config
     for key, group in pairs(all) do
         local effective = key ~= "cc" and fitGroup(group, box)
@@ -271,7 +272,7 @@ function Groups.Place(set, frame, all, box)
             config[key] = effective
         end
     end
-    placeGroups(set, frame, config or all, box)
+    placeGroups(set, frame, config or all, box, ...)
     if not set.plain or not extras.IsUnitFramePreview(frame) then return end
     for _, key in ipairs(AURA_SETS) do
         local group = all[key]

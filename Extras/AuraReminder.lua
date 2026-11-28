@@ -11,18 +11,67 @@ local MASKS = "Interface\\AddOns\\" .. ADDON .. "\\Media\\XP\\"
 local CUT_MASK = "Interface\\AddOns\\" .. ADDON .. "\\Media\\TooltipIconCut.tga"
 extras.AuraReminderDefaults = defaults
 
--- The first learned action in each group is used; every listed alternative
--- satisfies the reminder, including party versions and ranks with the same name.
-local presets = {
-    PRIEST = { { { 588 } }, { { 1243 }, { 21562 } } },
-    MAGE = { { { 1459 }, { 23028 } } },
-    DRUID = { { { 1126 }, { 21849 } } },
-    WARRIOR = { { { 6673 } } },
-    HUNTER = { { { 13165 }, { 13163, 5118, 20043, 13161, 13159 } } },
-    WARLOCK = { { { 706, 687 } } },
-    SHAMAN = { { { 52127, 324 } } },
-    PALADIN = { { { 19740 }, { 19834, 19742, 20217, 20911, 25782, 25894, 25898, 25899 } } },
+-- Every class buff you can put on yourself or others, each its own switch (on
+-- by default, a few situational ones off). cast: what the reminder casts, the
+-- first one learned (or the one picked, when there's a choice). also: other
+-- buffs that count as having it (the group versions, the other choices). Any rank
+-- counts, by name. Food, flasks, scrolls and the like are added by hand below.
+local classBuffGroup, covered
+-- A buff tied to a race (racial priest spells) is only for that race.
+local function forMe(b)
+    if not b.race then return true end
+    local _, race = UnitRace("player")
+    return race == b.race
+end
+local CLASS_BUFFS = {
+    PRIEST = {
+        { key = "fortitude", cast = { 1243 }, also = { 21562 }, group = 21562 },
+        { key = "innerFire", cast = { 588 } },
+        { key = "divineSpirit", cast = { 14752 }, also = { 27681 }, group = 27681 },
+        { key = "shadowProtection", cast = { 976 }, also = { 27683 }, group = 27683 },
+        -- Racial priest spells in Classic: only that race sees them.
+        { key = "touchOfWeakness", cast = { 2652 }, race = "Scourge" },
+        { key = "shadowguard", cast = { 18137 }, race = "Troll" },
+        { key = "fearWard", cast = { 6346 }, off = true, race = "Dwarf" },
+    },
+    MAGE = {
+        { key = "arcaneIntellect", cast = { 1459 }, also = { 23028 }, group = 23028 },
+        { key = "mageArmor", cast = { 7302, 168, 6117 }, pick = true },
+        { key = "magic", cast = { 604, 1008 }, pick = true, off = true },
+    },
+    DRUID = {
+        { key = "markOfTheWild", cast = { 1126 }, also = { 21849 }, group = 21849 },
+        { key = "thorns", cast = { 467 } },
+        { key = "omenOfClarity", cast = { 16864 } },
+    },
+    WARRIOR = {
+        { key = "battleShout", cast = { 6673 } },
+    },
+    HUNTER = {
+        { key = "aspect", cast = { 13165, 13163, 5118, 13159, 13161, 20043 }, pick = true },
+        { key = "trueshot", cast = { 19506 } },
+    },
+    WARLOCK = {
+        { key = "demonArmor", cast = { 706, 687 } },
+        { key = "soulLink", cast = { 19028 }, off = true },
+    },
+    SHAMAN = {
+        { key = "lightningShield", cast = { 324 }, also = { 52127 } },
+    },
+    PALADIN = {
+        { key = "blessing", cast = { 19740, 19742, 20217, 19977, 1038, 20911 }, pick = true,
+            also = { 25782, 25894, 25898, 25890, 25895, 25899 } },
+        { key = "paladinAura", cast = { 465, 7294, 19746, 19876, 19888, 19891, 20218 }, pick = true },
+        { key = "righteousFury", cast = { 25780 }, off = true },
+    },
 }
+extras.AuraReminderClassBuffs = CLASS_BUFFS
+for _, list in pairs(CLASS_BUFFS) do
+    for _, b in ipairs(list) do
+        defaults["buff_" .. b.key] = not b.off
+        if b.pick then defaults["pick_" .. b.key] = tostring(b.cast[1]) end
+    end
+end
 
 -- Party equivalents use the rank of the single-target buff they provide.
 local partyBuffs = {
@@ -536,6 +585,81 @@ local function partyReminder(family, ids, names, overrides)
     end
 end
 
+-- A spell added by hand that is a class buff (any rank, by name) counts as there
+-- with any version of it: Divine Spirit with Prayer of Spirit, Fortitude with
+-- Prayer of Fortitude, a blessing with its Greater one. Other entries keep their
+-- own buff.
+local kin   -- lower-case spell name -> the class buff it belongs to
+local function kinOf(id)
+    if not kin then
+        kin = {}
+        for _, list in pairs(CLASS_BUFFS) do
+            for _, b in ipairs(list) do
+                -- Choices are separate buffs (Kings is not Might).
+                for _, cid in ipairs(b.cast) do
+                    local n = spellInfo(cid)
+                    if n then kin[n:lower()] = b.pick and { cid } or b end
+                end
+            end
+        end
+    end
+    local n = spellInfo(id)
+    return n and kin[n:lower()]
+end
+local GREATER = { [19740] = 25782, [19742] = 25894, [20217] = 25898, [19977] = 25890, [1038] = 25895, [20911] = 25899 }
+
+function covered(e, ids, names)
+    if hasAura(e.aura, ids, names) then return true end
+    if e.kind ~= "spell" then return false end
+    local b = kinOf(e.id) or (type(e.aura) == "number" and kinOf(e.aura))
+    if not b then return false end
+    if b.cast then
+        for _, list in ipairs({ b.cast, b.also or {} }) do
+            for _, id in ipairs(list) do if hasAura(id, ids, names) then return true end end
+        end
+    else
+        -- One choice of a buff with choices: itself, or its Greater version.
+        local id = b[1]
+        if hasAura(id, ids, names) or (GREATER[id] and hasAura(GREATER[id], ids, names)) then return true end
+    end
+    return false
+end
+
+-- In a group (a raid too: party1-4 are your own subgroup there), a buff with a
+-- group version (Prayer of Fortitude, Prayer of Spirit, Prayer of Shadow
+-- Protection, Arcane Brilliance, Gift of the Wild) is reminded of as that group
+-- version once it's learned: when anyone in your group lacks every version of it.
+-- The icon counts who has it, like the party buffs. Solo, the single version on
+-- you is enough.
+local function groupReminder(b, ids, names)
+    if not (b.group and learned(b.group) and IsInGroup()) then return nil end
+    local covered, total = 0, 0
+    for i = 0, 4 do
+        local unit = i == 0 and "player" or ("party" .. i)
+        if i == 0 or (plain(UnitExists(unit)) == true and plain(UnitIsConnected(unit)) == true
+            and plain(UnitIsDeadOrGhost(unit)) == false) then
+            local uids, unames = ids, names
+            if i > 0 then uids, unames = unitAuras(unit) end
+            if uids then
+                total = total + 1
+                local has = false
+                for _, list in ipairs({ b.cast, b.also or {} }) do
+                    for _, id in ipairs(list) do
+                        if hasAura(id, uids, unames) then has = true; break end
+                    end
+                    if has then break end
+                end
+                if has then covered = covered + 1 end
+            end
+        end
+    end
+    if total <= 1 then return nil end   -- alone in the group: the single version does
+    if covered >= total then return false end
+    local name, icon = spellInfo(b.group)
+    if not name then return nil end
+    return { kind = "spell", id = b.group, name = name, icon = icon, usable = true, count = covered .. "/" .. total }
+end
+
 local function collect(settings, ids, names)
     local _, class = UnitClass("player")
     local missing, seen, overrides = {}, {}, {}
@@ -548,38 +672,73 @@ local function collect(settings, ids, names)
     end
     -- Custom entries take priority if they use the same action as a preset.
     for _, e in ipairs(entries(settings)) do
-        if not e.class or e.class == "all" or e.class == class then
+        -- A class buff of yours added by hand while its built-in switch is on: the
+        -- built-in one reminds of it (group version included), not twice.
+        local kinBuff = e.kind == "spell" and settings.presets and kinOf(e.id)
+        local builtIn = kinBuff and kinBuff.cast and kinBuff.key and forMe(kinBuff)
+            and DUI:Get(ADDON, ROOT .. ".buff_" .. kinBuff.key) ~= false
+        if builtIn then
+            local mine = false
+            for _, b in ipairs(CLASS_BUFFS[class] or {}) do if b == kinBuff then mine = true end end
+            builtIn = mine
+        end
+        if builtIn then
+            -- nothing: the class buff below covers it
+        elseif not e.class or e.class == "all" or e.class == class then
             if e.kind == "spell" then overrides[e.id] = true end
-            if not hasAura(e.aura, ids, names) then
+            if not covered(e, ids, names) then
                 if e.kind == "spell" and learned(e.id) then
                     local name, icon = spellInfo(e.id)
                     if name then add({ kind = "spell", id = e.id, name = name, icon = icon, usable = true }) end
                 elseif e.kind == "item" then
                     local _, icon = itemInfo(e.id)
-                    add({ kind = "item", id = e.id, icon = icon, usable = itemCount(e.id) > 0 })
+                    -- How many are left in the bags, like an action button's count
+                    -- (buff food, scrolls, flasks); with none, just the grey icon.
+                    local have = itemCount(e.id)
+                    add({ kind = "item", id = e.id, icon = icon, usable = have > 0, count = have > 0 and have or nil })
                 end
             end
         end
     end
     if settings.presets then
         local family = settings.party ~= false and IsInGroup() and not IsInRaid() and partyBuffs[class]
+        -- The group version learned (and switched on): it takes the party buff's place.
+        if family then
+            for _, b in ipairs(CLASS_BUFFS[class] or {}) do
+                if b.cast[1] == family.ranks[1] and b.group and learned(b.group)
+                    and DUI:Get(ADDON, ROOT .. ".buff_" .. b.key) ~= false then family = nil; break end
+            end
+        end
         if family then
             local reminder = partyReminder(family, ids, names, overrides)
             if reminder then add(reminder) end
         end
-        for _, preset in ipairs(presets[class] or {}) do
-            local active, action
-            for _, list in ipairs(preset) do
-                for _, id in ipairs(list) do
-                    if hasAura(id, ids, names) then active = true end
+        for _, b in ipairs(CLASS_BUFFS[class] or {}) do
+            local grouped = forMe(b) and settings.party ~= false and DUI:Get(ADDON, ROOT .. ".buff_" .. b.key) ~= false
+                and groupReminder(b, ids, names)
+            if grouped then
+                if not overrides[b.cast[1]] then add(grouped) end
+            elseif grouped == false then
+                -- Everyone in the group has it: nothing to remind of.
+            elseif forMe(b) and DUI:Get(ADDON, ROOT .. ".buff_" .. b.key) ~= false then
+                local active, action
+                for _, list in ipairs({ b.cast, b.also or {} }) do
+                    for _, id in ipairs(list) do
+                        if hasAura(id, ids, names) then active = true end
+                    end
                 end
-            end
-            for _, id in ipairs(preset[1]) do
-                if learned(id) then action = id; break end
-            end
-            if action and not active and not overrides[action] and not (family and preset[1][1] == family.ranks[1]) then
-                local name, icon = spellInfo(action)
-                if name then add({ kind = "spell", id = action, name = name, icon = icon, usable = true }) end
+                -- The picked one when it's learned, else the first learned.
+                local picked = b.pick and tonumber(DUI:Get(ADDON, ROOT .. ".pick_" .. b.key))
+                if picked and learned(picked) then action = picked end
+                if not action then
+                    for _, id in ipairs(b.cast) do
+                        if learned(id) then action = id; break end
+                    end
+                end
+                if action and not active and not overrides[action] and not (family and b.cast[1] == family.ranks[1]) then
+                    local name, icon = spellInfo(action)
+                    if name then add({ kind = "spell", id = action, name = name, icon = icon, usable = true }) end
+                end
             end
         end
     end
@@ -905,7 +1064,50 @@ local function classChoices()
     return labels, order
 end
 
-function extras.AuraReminderPage()
+-- One switch per class buff of your class (its name as the game writes it), and
+-- for buffs with a choice (blessing, aspect, armor, aura) which one to cast.
+local G = extras.German
+G["Class buffs"] = "Klassenbuffs"
+G["Every buff your class can put on you or others is reminded of on its own. Switch off the ones you don't want."] =
+    "Jeder Buff, den deine Klasse dir oder anderen geben kann, wird einzeln erinnert. Schalte aus, was du nicht willst."
+G["%s: cast"] = "%s: wirken"
+G["For what no class buff covers: food, flasks, elixirs, scrolls, or a buff of another class."] =
+    "Für alles, was kein Klassenbuff abdeckt: Essen, Fläschchen, Elixiere, Rollen oder ein Buff einer anderen Klasse."
+G["Blessing"] = "Segen"
+G["Aspect"] = "Aspekt"
+G["Armor"] = "Rüstung"
+G["Paladin aura"] = "Aura"
+G["Dampen or Amplify Magic"] = "Magie dämpfen oder verstärken"
+local PICK_LABEL = { blessing = "Blessing", aspect = "Aspect", mageArmor = "Armor", paladinAura = "Paladin aura",
+    magic = "Dampen or Amplify Magic" }
+
+function classBuffGroup()
+    local _, class = UnitClass("player")
+    local list = CLASS_BUFFS[class]
+    if not list then return nil end
+    local items = {}
+    for _, b in ipairs(list) do
+      if forMe(b) then
+        local name = spellInfo(b.cast[1]) or b.key
+        local label = b.pick and (PICK_LABEL[b.key] or name) or name
+        items[#items + 1] = { type = "toggle", key = ROOT .. ".buff_" .. b.key, label = label, blastaSince = "2.4.2",
+            disabled = function() return cfg().presets == false end }
+        if b.pick then
+            local values, order = {}, {}
+            for _, id in ipairs(b.cast) do
+                local n = spellInfo(id)
+                if n then values[tostring(id)] = n; order[#order + 1] = tostring(id) end
+            end
+            items[#items + 1] = { type = "dropdown", key = ROOT .. ".pick_" .. b.key,
+                label = string.format(L("%s: cast"), L(label)), values = values, order = order,
+                disabled = function() return cfg().presets == false or DUI:Get(ADDON, ROOT .. ".buff_" .. b.key) == false end }
+        end
+      end
+    end
+    return { label = "Class buffs", desc = "Every buff your class can put on you or others is reminded of on its own. Switch off the ones you don't want.", items = items }
+end
+
+local function reminderPage()
     return { id = "auraReminder", label = "Aura reminders", groups = {
         { label = "Aura reminders", desc = "Missing buffs appear as clickable icons outside combat. The reminders hide when combat starts.", items = {
             { type = "toggle", key = ROOT .. ".enabled", label = "Show aura reminders" },
@@ -926,7 +1128,8 @@ function extras.AuraReminderPage()
             { type = "toggle", key = ROOT .. ".underline", label = "Accent underline" },
             { type = "button", label = "Test aura reminder", text = "Test aura reminder", func = testReminder },
         } },
-        { label = "Custom reminders", items = {
+        classBuffGroup() or { label = "Class buffs", desc = "Every buff your class can put on you or others is reminded of on its own. Switch off the ones you don't want.", items = {} },
+        { label = "Custom reminders", desc = "For what no class buff covers: food, flasks, elixirs, scrolls, or a buff of another class.", items = {
             { type = "button", label = "Add spell", text = "Add spell", func = addSpell },
             { type = "button", label = "Add buff item", text = "Add buff item", func = addItem },
             { type = "dropdown", key = ROOT .. ".selected", label = "Edit reminder", choices = choices },
@@ -946,4 +1149,25 @@ function extras.AuraReminderPage()
                 disabled = function() return not current() end },
         } },
     } }
+end
+
+-- A class without buffs of its own (rogues) gets no empty "Class buffs" card.
+function extras.AuraReminderPage()
+    local page = reminderPage()
+    local groups = {}
+    for _, g in ipairs(page.groups) do
+        if not (g.label == "Class buffs" and #g.items == 0) then groups[#groups + 1] = g end
+    end
+    page.groups = groups
+    -- With the reminders off, the rest of the page has nothing to change.
+    local function off() return DUI:Get(ADDON, ROOT .. ".enabled") ~= true end
+    for _, g in ipairs(groups) do
+        for _, item in ipairs(g.items or {}) do
+            if item.key ~= ROOT .. ".enabled" and item.label ~= CAST_REMINDER then
+                local own = item.disabled
+                item.disabled = function(get) return off() or (own and own(get)) or false end
+            end
+        end
+    end
+    return page
 end

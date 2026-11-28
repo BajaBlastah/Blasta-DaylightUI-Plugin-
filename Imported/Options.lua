@@ -31,26 +31,41 @@ add("info", "Experience bar", groupsOf(call(ns.ExperiencePage)))
 add("info", "General", groupsOf(call(ns.InfoPanelSpacingPage)))
 add("info", "Data texts", groupsOf(call(ns.DataTextColorPage)))
 add("info", "Buffs", groupsOf(call(ns.PlayerAuraLayoutPage)))
-add("info", "Buffs", { call(ns.AuraIconCornersGroup) })
-add("info", "Damage meter corner", { call(ns.MeterCornerGroup) })
 add("info", "Buff reminders", groupsOf(call(ns.AuraReminderPage)))
-add("windows", "General", { ns.WindowCornerGroup })
-add("windows", "Group Finder", { ns.DungeonFinderGroup })
+add("windows", "General", { ns.BlastaWindowsGroup })
+add("windows", "Group Finder", { ns.DungeonFinderGroup, ns.ZoneActivityGroup })
 add("windows", "Spellbook", { ns.SpellbookGroup })
 add("windows", "Talents", { ns.TalentStyleGroup })
 add("windows", "Character", { ns.CharacterPanelGroup })
+add("windows", "Guild", { ns.GuildWindowGroup })
+add("windows", "Collections", { ns.CollectionsWindowGroup })
 add("world", "World map", { ns.MapLevelsGroup })
-add("world", "Chat", { call(ns.ChatCornerGroup) })
 add("world", "Zone title", { call(ns.ZoneTitleExtrasGroup) })
 add("world", "Loot", call(ns.LootSpaceGroups))
 add("world", "Loot", groupsOf(call(ns.LootFeedPage)))
 add("language", "General", groupsOf(call(ns.GeneralPage)))
 add("language", "Profiles", groupsOf(call(ns.ProfileTransferPage)))
 
+-- Every cut corner Blasta offers, together on one card: windows, chat, damage
+-- meter, the buffs by the minimap and DaylightUI's missing buffs. Each row
+-- still saves where it always did.
+local function cutCorners()
+    local items = {}
+    for _, group in ipairs({ ns.WindowCornerGroup, call(ns.ChatCornerGroup), call(ns.MeterCornerGroup),
+        call(ns.AuraIconCornersGroup), call(ns.MissingBuffCornerGroup) }) do
+        for _, item in ipairs(type(group) == "table" and group.items or {}) do items[#items + 1] = item end
+    end
+    if #items == 0 then return nil end
+    return { label = "Cut corners",
+        desc = "Blasta's cut corner, wherever it can go: the windows, the chat, the damage meter and buff icons.",
+        items = items }
+end
+add("language", "Cut corners", { cutCorners() })
+
 -- What each page holds, for the overview.
 local BLURB = {
-    units = "Frame slants, portrait shapes, party portraits and resource bar, text sizes, level badges and bar effects.",
-    auras = "Aura bars, aura sizes and shapes, the dispel highlight, DoT fill, finisher damage and Shadow Word: Death.",
+    units = "Frame slants, portraits, party resource bar, each frame's auras, text sizes, level badges and bar effects.",
+    auras = "Aura bars, the auras' look on every frame, DoT fill, finisher damage and Shadow Word: Death.",
     plates = "Nameplate shape and edges, borders, names, the cast bar's entrance, aura sizes and motion.",
     bars = "Pixel-exact bars, slants, resource costs on buttons, channel ticks and food and drink bars.",
     info = "Experience bar and its animation, data texts, the top right layout, buffs and buff reminders.",

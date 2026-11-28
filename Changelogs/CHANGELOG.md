@@ -1,3 +1,228 @@
+# Blasta (DaylightUI Plugin) 2.4.5
+
+Made for DaylightUI 2.4.3.
+
+## Unit frames
+
+- **Health bar corner cut** for the **player**, **target**, **target of target**, **party** and **raid** frames (Blasta > Unit frames, by each frame's slant; the target of target sits on the Target tab): **Off**, **Bottom left** or **Bottom right**. A small corner of the health frame is cut off at that end. An integrated power bar shares the corner, the frame's border and fill stay inside the cut, and the dispel highlight follows the cut edge. The end with the corner keeps no slant of its own.
+- **Dragon behind the target frame** (Blasta > Unit frames > Target, under DaylightUI's **Elite and rare crest**): the dragon sits behind the target frame, its portrait and the target of target instead of over them. **Test the target dragon** shows an elite target to compare both layers; click again to end it.
+
+## Food and drink
+
+- **Show food and drink side by side** (Blasta > Action bars > Food and drink): food and drink share one bar instead of two stacked ones, each half with its own time. The divider moves with the bars as they slide out, and when one of them ends first the other takes the whole bar. The bar keeps the angled end it has under the frame, under the power bar or in its free position. Side by side, the bars show only their times.
+- **Buff food line:** a thin line on the food bar marks the moment the well-fed buff starts, ten seconds into eating. It shows for meals longer than ten seconds, stacked and side by side.
+- **Preview food and drink bars** starts the food partway in, so the buff food line passes by during the preview.
+- **Show food and drink names** (added in 2.4.4) is gone again. Stacked, the bars show "Food" and "Drink" as before 2.4.4.
+
+## Menu
+
+- **Options that can't do anything are grayed out:**
+  - **Buff reminders:** every row under **Show aura reminders** while the reminders are off.
+  - **Cut corner on missing buffs:** while DaylightUI's Missing buffs are off, wear a shape of their own (circle, diamond...) or Blasta's own buff reminder is on.
+  - **AFK screen:** **Show session details** while the Blasta AFK layout is off.
+
+## What's new
+
+- The What's new window (/blasta new) has three pages for 2.4.5: the health bar corners, with two sample frames and the settings for the player, target and target of target plus the dragon layer; food and drink, with live samples of the stacked and side by side bars counting down with the buff food line, and their switches; and the smaller changes. It opens once more after login.
+
+# Blasta (DaylightUI Plugin) 2.4.4
+
+Made for DaylightUI 2.4.3.
+
+## Buff reminders
+
+- **Blasta's buff reminder is back** (Blasta > Info > Buff reminders), because I like mine better than DaylightUI's. It works as it did in 2.4.2: every class buff on its own switch, the group versions in a group, food, flasks and scrolls added by hand, the cut corner and the key binding "Cast the next missing buff". Your earlier settings are still there. DaylightUI's **Missing buffs** (/dui buffs) shows the same buffs: turn one of the two off, or each missing buff shows twice.
+
+## Portraits
+
+- **Blasta's own portrait shapes are removed** (Global portrait shape: rounded, diamond, hexagon, octagon). Portraits use DaylightUI's own shape again (Unit frames > a frame's Portrait > Shape: round, square or angled), and the saved pick is cleared. The raid marker ring follows DaylightUI's shapes as before.
+- **Portrait on its own for the small frames:** **Portrait position** and **Icons stay on the frame** for the **pet**, **target of target** and **focus target** frames (Blasta > Unit frames, under each frame's portrait). On its own, the portrait leaves the frame and gets its own handle in unlock mode, as DaylightUI's player, target and focus portraits do. A click on it still targets, a right-click opens the menu.
+
+## Cast bars
+
+- **Spell names on cast bars stay steady:** a name too long for the bar is cut short once when the cast starts, leaving the room the cast's widest time takes ("8.8" under ten seconds, "88.8" for a longer cast), and keeps its letters for the whole cast. Before, it ended at the time's edge, and since the time narrows as it counts down, letters came and went. All cast bars (yours, target, focus, party).
+- **Cast bar slides out from** for the **target** and **focus** cast bars (Blasta > Unit frames, under each cast bar's position): **The power bar**. With the power bar on its own and the cast bar under the frame (slides out), the cast bar hangs under the power bar instead, with its width and angled ends. Your own cast bar already can in DaylightUI: **Player > Cast bar > Your cast bar slides out from: The power bar**.
+- **Food and drink bars:** **Bar position: Below the power bar** (Blasta > Action bars > Food and drink). With your power bar on its own they slide out from under it, after your cast bar and swing timers when those hang there too, with the power bar's width and angled end. Below the player frame they now only follow a cast bar and swing timers that hang under the frame as well.
+- **Show food and drink names** (Blasta > Action bars > Food and drink, on by default): off, the bars show only the time left, told apart by their color.
+
+## Menu
+
+- **Each frame's aura settings sit with the frame now:** Blasta > Unit frames > the frame's tab (Player, Target, Party, Raid, More frames), on an **Auras** card. Before, they had their own tabs on Blasta > Auras & DoTs. What applies to every frame stays there: aura bars, the auras' look on all frames, DoT fill, finisher damage and Shadow Word: Death. The settings themselves are unchanged.
+
+## Fix
+
+- Changing the resource bar's slant (for example **Slant both ends**) could stop DaylightUI's layout with "Texture already has the maximum number of mask textures (3)". A layer that already wears masks of its own (Blasta's bar effects) now keeps only the slanted end it has when a second one would go past the limit. Its own angled edge already cuts the other end.
+
+# Blasta (DaylightUI Plugin) 2.4.3
+
+Made for DaylightUI 2.4.3.
+
+## What's new pages
+
+- The pages shown once after login (and with **/blasta new**) open with a **Hotfix 2.4.3** page: the Blasta window style switch, item tiles gone again, DaylightUI's missing buffs taking over (with the cut corner switch), the experience orbs, the spellbook and the slants. The 2.4.2, 2.4.1 and 2.4 pages follow as before.
+
+## Cut corners in one place
+
+- Every cut corner switch is together now in **Blasta > General > Cut corners**: **Cut corner on all windows** (was Windows > General), **Chat panel corner** (was World > Chat), **Damage meter corner** (was Info > Damage meter corner), **Cut player buff display icon corners** (was Info > Buffs) and the new **Cut bottom-right corner of missing buffs**. They keep their settings.
+
+## DaylightUI 2.4.3
+
+Blasta now runs alongside DaylightUI 2.4.3. Where DaylightUI does a thing itself now, Blasta's version steps aside.
+
+- **Buff reminders:** Blasta's own buff reminder (**Blasta > Info > Buff reminders**) is removed. DaylightUI's **Missing buffs** (**/dui buffs**) cover the same buffs and more: raid buffs with their group versions, class buffs, mage armors, weapon poisons and imbues, food, scrolls, elixirs, stones, oils and spells you add, each on its own switch. With both on, the icons showed twice. Its key binding "Cast the next missing buff" is gone with it.
+- **Cut bottom-right corner of missing buffs** in **Blasta > General > Cut corners** (on by default): DaylightUI's missing buff icons get Blasta's cut bottom-right corner, as Blasta's buff reminder had, with the count moved out of the cut. Only with DaylightUI's square or cropped shape; its other shapes stay as they are.
+- **Experience bar:** Blasta's gain animation is removed. DaylightUI's experience orbs show gains now, and both moved the same bar. **Kills to the next level** on the bar's hover stays (**Blasta > Info > Experience bar**).
+- **Spellbook:** DaylightUI's spellbook glides between pages again with Blasta loaded (Blasta's filter swallowed the motion). The **Missing from action bars** chip sits in the free space between DaylightUI's new switches at the bottom left (**Hide lower ranks**, **Hide passives**) and **Click-cast**, with a shorter label when the window is narrow.
+- **Slants:** the nameplate cast bar's angled ends follow DaylightUI's nameplate **Slant angle**, and the compact party resource bar follows the party frames' own angle when they have one. The action bar slants already followed the unit frames' **Slant angle**.
+
+## Item tiles
+
+- The character sheet look for DaylightUI's item tiles (from 2.4.2) is removed again: it caused bugs. The merchant (goods and buyback), quest rewards in the quest dialog and the quest log, mail attachments and recipe reagents look as DaylightUI draws them again, with no extra border, gradient, cut corner or item level on the icon. Its switch in **Blasta > Windows > Character** is gone too.
+
+## Blasta window style
+
+- **Blasta window style** in **Blasta > Windows > General** (on by default): one switch for all of Blasta's looks in the windows. Off, every window looks as DaylightUI draws it: the game's guild and collections windows (in DaylightUI's skin) in place of Blasta's, DaylightUI's own inspect window layout and talents, and square class icons on the person cards. The guild and collections windows keep their own switches, greyed out while this one is off. Needs a reload.
+
+# Blasta (DaylightUI Plugin) 2.4.2
+
+Made for DaylightUI 2.4.1.
+
+## What's new pages
+
+- The pages shown after login (and with **/blasta new**) now open with two pages for 2.4.2: **New windows** (guild, collections, inspect, item tiles, with their switches) and **More in 2.4.2** (class buffs, group finder, talents, class icons, micro menu). The 2.4.1 and 2.4 pages follow as before.
+
+## Guild window
+
+- **Blasta guild window (test)** in **Blasta > Windows > Guild** (on by default): **J** and the guild button open Blasta's own guild window in DaylightUI's window look (header, tabs, moving and closing like DaylightUI's Friends window), in place of the game's guild and communities window. Three tabs:
+  - **Chat:** the guild chat grouped by who wrote it: the name in its class color with the time once, then their lines in soft white, a line for each new day. The members online stand beside it with level, zone and rank, and a box to write in sits below. Item and player links can be clicked.
+  - **Members:** everyone, online first, with class icon, level, zone or when they were last online, rank and note. A search box, **Show offline**, **Sort** by name, class, level or rank (kept per character), and **Invite member** for those allowed to invite.
+  - **Info:** the message of the day and the guild information.
+  - **Member card:** a click on a member, in the chat's column or the members list, widens the window and slides in a card beside the list, like DaylightUI's Friends window: class icon, name, rank, online, away or busy (or when last online), level, class, zone, note and, for officers, the officer note, with **Whisper** and **Invite to group** while they're online and **Edit note** / **Edit officer note** where your rank allows. A second click closes it. A right-click still offers whisper, group invite and the game's window.
+  - Class icons in the lists are round, zoomed past the art's own frame, with no grey square behind them.
+  - The message of the day and the guild information are read out of combat only (the game blocks it in a fight); in a fight the window shows the last ones read, so opening it there no longer causes an "action blocked" error.
+  - The icon in the header opens the game's window for a while (communities, ranks, the guild log, officer tools); it goes out of sight again once closed. In a fight, without a guild, or with the switch off, the game's window shows as itself. Turning the switch off needs a reload.
+
+## Collections window
+
+- **Blasta collections window (test)** in **Blasta > Windows > Collections** (on by default): **Shift+P**, the collections button and collection links open Blasta's own window in DaylightUI's window look, in place of the game's account collections, like the guild window. Tabs for **Mounts**, **Pets**, **Toys**, **Heirlooms** and **Appearances** (each one only where the game's window shows it: an empty pet or toy collection has no tab). The first four have a list on the left and the picked entry on the right:
+  - **The list:** a search box, favorites first, then collected, then not collected (dimmed, with **Hide not collected** to leave them out, kept per character). Each line shows the icon with a 1 px edge, the name and where it comes from. Shift-click links it in chat, a right-click offers the main action, favorite and **Link in chat**.
+  - **The card:** the mount's or pet's model, or the toy's or heirloom's icon, with its name, what it says, where it comes from, and its buttons: **Summon** / **Dismount** for mounts, **Summon** / **Put away** for pets, **Use** for toys (out of combat), **Create** for heirlooms, and **Favorite**.
+  - It always opens on its own tabs, also when the game's window was last left on a page it doesn't have.
+  - Mount and pet models stand in the middle of their stage.
+  - The header shows how many of the tab's entries you have collected.
+  - **Appearances:** the class to show and the slot icons along the top (head to ranged, a weapon kind for weapon slots), and below them a grid of your character wearing each collected appearance, page by page, in black tiles with a 1 px edge. Hover shows the item, Shift-click links it, the mouse wheel turns the page.
+  - The swap icon in the header opens the game's window. In a fight or with the switch off, the game's window shows as itself. Turning the switch off needs a reload.
+
+## Inspect window
+
+- DaylightUI's **inspect window** now has the same layout as Blasta's character sheet with the equipment grid: the model on the left, the gear in two columns under **Armor**, **Jewelry** and **Weapons** headings, shirt and tabard as icons under the model, and the average item level in the footer. The slots look like yours too: the same quality borders round the icons, the quality gradients and the item level on the icon. Someone else's stats can't be read, so the gear takes the room your own sheet gives the stats. It follows the character sheet's layout setting (classic there, classic here), and the window is a little taller, like your sheet.
+- The inspect window's **Talents** tab uses Blasta's talent layout too (when it's on): the trees on the shared background, the point thresholds beside the rows, the headings like your own book.
+- The quality borders round the gear icons (yours and in the inspect window) step out by exactly their thickness in screen pixels, so they hug the icon evenly at any window scale, also right after scaling with Ctrl + mouse wheel.
+
+## Talents
+
+- In Blasta's talent layout a newly opened row wakes gently: each talent eases from gray into its colors under a soft warm glow that swells and settles, left to right, instead of DaylightUI's bump and full-strength flash on every tile. The light across the row is fainter and slower, and the row's number fades back more smoothly.
+
+## Buff reminders
+
+- **Class buffs** in **Blasta > Info > Buff reminders**: every buff your class can put on you or others is reminded of on its own switch, for every class. Priest: Fortitude, Inner Fire, Divine Spirit, Shadow Protection, and the racial ones for their race only (Touch of Weakness for Undead, Shadowguard for Trolls, Fear Ward for Dwarves). Mage: Arcane Intellect, armor, Dampen/Amplify Magic. Druid: Mark of the Wild, Thorns, Omen of Clarity. Warrior: Battle Shout. Hunter: aspect, Trueshot Aura. Warlock: Demon Armor, Soul Link. Shaman: Lightning Shield. Paladin: blessing, aura, Righteous Fury.
+- All on by default, the situational ones off (Fear Ward, Dampen/Amplify Magic, Soul Link, Righteous Fury). Where there's a choice (blessing, aspect, armor, aura) a menu says which one to cast; any of them counts as there. The group versions (Prayer of Fortitude, Arcane Brilliance, Gift of the Wild, Greater Blessings, ...) count too.
+- **Group versions in a group:** in a group (your own subgroup in a raid), Fortitude, Divine Spirit, Shadow Protection, Arcane Intellect and Mark of the Wild are reminded of as **Prayer of Fortitude**, **Prayer of Spirit**, **Prayer of Shadow Protection**, **Arcane Brilliance** and **Gift of the Wild** once you've learned them, whenever anyone in the group lacks every version; the icon counts who has it (2/5). Solo, the single version on you is enough. Without the group version learned yet, it works as before.
+- A class buff of yours you had added by hand isn't reminded of twice any more: while its built-in switch is on, the built-in one (with its group version) takes over.
+- A class buff added by hand as a custom reminder counts every version of it now: Divine Spirit is satisfied by Prayer of Spirit (as in a dungeon group), Fortitude by Prayer of Fortitude, a blessing by its Greater blessing, any rank. Before, only the exact buff counted, and the reminder stayed.
+- **Custom reminders** are now for what no class buff covers: food, flasks, elixirs, scrolls, or another class's buff.
+
+## Item tiles
+
+- **Item tiles like the character sheet** in **Blasta > Windows > Character** (on by default, with the Blasta character sheet on): the merchant's goods and buyback, quest rewards in the quest dialog and the quest log, mail attachments and recipe reagents get the character sheet's look. The quality ring in the sheet's border thickness (even at any window scale), the quality gradient behind the tile in the sheet's style when that's on, and the item level on equipment icons (not on stacks).
+- Under a gradient DaylightUI's own faint grey tile box is left out, so there's one shape (the gradient with its slant), not a square grey box behind it as well. Hovering a tile lifts its gradient instead. Tiles without a gradient (poor quality) keep the box.
+- The gradient's cut corner is only drawn where no text reaches it: a tile whose name or line runs into the last stretch keeps a square end, so no text ever sits over the slant. The thicker ring grows outward, so the names keep their room.
+
+## Class icons
+
+- **Round class icons** on the cards beside DaylightUI's lists (Friends, Allies, Who, Find a group) and on the guild window's member card, like the guild window's lists: zoomed past the art's frame and cut to a circle.
+
+## Group finder
+
+- **Start on your zone** in **Blasta > Windows > Group Finder** (on by default): picking **Quests & Zones** (or another category that lists zones) starts on the zone you're in. **Find a group** shows only that zone's groups, **List yourself** ticks it. Pick another activity, or all of them, as before. Dungeons are left alone.
+
+## Chat micro menu
+
+- **Shop** in the Blasta micro menu opens the shop again instead of an "action blocked" error: the menu's rows are now secure buttons that click the game's own buttons.
+- **Professions** in the Blasta micro menu opens DaylightUI's profession window again (the last profession you used, like DaylightUI's key) and closes it when it's already open.
+- The menu doesn't open during a fight, and closes at once when one starts.
+
+## Chat
+
+- **/pvp** and **/follow** are no longer brought back by DaylightUI's arrow-key recall in the chat box: put back by addon code, Enter ended in a "protected function TogglePVP()" error. Typed yourself they work as always.
+
+# Blasta (DaylightUI Plugin) 2.4.1
+
+Made for DaylightUI 2.4.1. Checked against every DaylightUI 2.4.1 change Blasta works with: every Blasta part still finds what it hooks.
+
+## What's new pages
+
+- The **What's new** pages after login show again once, now for 2.4.1, with 2.4.1's news first and a green **New in 2.4.1** mark on each: the reworked **raid marker ring**, a new page for **raid markers on nameplates** (an enemy and a friendly preview plate side by side, with the layer and friendly marker settings), a page with the smaller 2.4.1 news (aura reminder counts, comparing chat links, **Keep raid sizes horizontally centered**), then 2.4's coin colors. **Now in DaylightUI** also names the 1 px aura borders and DaylightUI's spell costs.
+- The **Blasta tour**'s aura page shows **Square buff icons** in place of the removed 1 px aura borders.
+
+## Moved to DaylightUI
+
+- **1 px aura borders:** DaylightUI 2.4.1 sets the border round each unit frame's buff and debuff icons on its own: **Unit frames → (frame) → Auras → Icon borders** (0 to 4 px, debuff and buff colors, dispel glow). Blasta's **1 px aura borders** switch is removed. Where it was on, every frame that still had DaylightUI's 2 px now has 1 px, so the icons keep their look. Nameplate auras keep Blasta's own 1 px switch.
+
+## Unit frame auras
+
+- DaylightUI 2.4.1's **Icon borders** now work on party and raid frames while Blasta is on. Blasta's aura fitting, aura bars and square icons left the frame's border settings out when they placed the aura groups, so party and raid icons always kept the default border.
+- **Square buff/debuff icons** and Blasta's icon heights follow DaylightUI's border width on every frame instead of always fitting a 2 px border. A changed icon border no longer brings the rounded corners back until the next reload.
+
+## Party frames
+
+- **Compact party resource bar:** with a party portrait, the bar's fill runs from end to end again. DaylightUI 2.4.1 starts the resource line's fill where the portrait ring crosses it, which the compact bar, sitting apart from the ring, doesn't need.
+
+## Action bars
+
+- **Resource costs on buttons** says where DaylightUI 2.4.1's new **Show spell costs** is (Action Bars → Text): DaylightUI shows each spell's full cost, Blasta what's still missing or left over. Both can run; keep them in different corners.
+
+## Raid marker ring
+
+- The chip beside the arrow that took the marker off is gone: **remove marker** is now a ninth symbol in the ring itself, between the cross and the skull, so it opens, lights up and animates like the markers.
+- The symbols sit closer together: the ring is a little narrower (its outer edge at 1.65 portrait radii instead of 1.8), with all nine spread evenly around the portrait. The markers always keep clear of the portrait and of the ring's edge: on a small portrait the ring widens just enough for them. The preview on the "What's new" and tour pages follows.
+- **Open the marker ring** has two more choices: **Alt-click on the portrait** and **Shift-click on the portrait** open the ring with no arrow at all. The click button over the portrait is only there while the key is held, so a plain click on the portrait still does what it always does (casting on your target included), in combat too. The arrow choices are now called **Arrow: on click** and **Arrow: on hover**.
+- **Show the arrow only on mouseover** (new): the arrow stays out of sight until the mouse is on the target frame, then fades in, in combat too.
+
+## Nameplates
+
+- **Raid marker layer** (new) on Blasta's Nameplates page, beside DaylightUI's raid marker size and position: **Behind the health bar** (DaylightUI's own), **Over the health bar** (in front of the bar and its border, under the name and numbers) or **Over everything**. A marker placed on the bar no longer hides behind it. Position, size and nudges stay DaylightUI's.
+- **Friendly raid markers on their own** (new switch, on Blasta's Nameplates page under Health & Names): friendly plates get their own raid marker size, position, nudges and layer, so a marker on a friendly NPC or player can sit somewhere else than on enemies. Each value follows the enemy one until you change it; reset makes it follow again. Off, friendly plates use the enemy settings and Blasta keeps your friendly values for next time. The preview there has an **Enemy / Friendly** chip: the friendly plate shows its marker, and in Design mode it can be dragged and resized.
+- The nameplate preview in the options shows the chosen marker layer too; it always drew the marker behind the bar.
+
+## Tooltips
+
+- Equipment comparison works on items clicked in chat again: holding Shift over Blasta's card of a chat link shows the comparison. The game only compared while the mouse was on its own hidden tooltip, which Blasta's card can outgrow or sit apart from.
+- Items linked in chat compare on mouseover too: pressing Shift while the link's tooltip is up adds the comparison, and letting go removes it (unless the game's "always compare items" option is on). `/blasta compare` prints what the comparison sees on each Shift, for bug reports.
+- No more flicker when comparing a clicked chat item: the game put the comparison away whenever the mouse slipped from its hidden tooltip onto Blasta's card and showed it again on the way back. While Shift is held over the card, Blasta keeps the comparison up on its own.
+- The fact bar of a clicked chat item (armor type, item level, required level) shows its full border again; its bottom edge could vanish at that card's scale.
+- Recipes (trainer and profession window) show the made item's equip effects as short values, the same way item tooltips do: "+13 Shadow damage", "+20 Attack Power", "+15 Healing" among its other values instead of the long "Equip: Increases damage done by..." text.
+- Recipes (plans, patterns, formulas) show their own binding in the header again, such as Soulbound or Binds when picked up. The header showed the binding of the item the recipe makes, so a plan looked tradeable when it wasn't. The made item's binding now stands with that item further down.
+- Less flicker when Shift compares in DaylightUI's windows (the profession window's made item and others): they compare their own way and draw the tooltip again on Shift, which showed the game's comparison tooltip for a frame before Blasta's card. Blasta now makes the comparison cards in the same moment the comparison is built.
+- While DaylightUI's Disenchant stays on in the bag window, an item's card sits just above the hovered slot instead of growing down over it.
+- A Blasta card that's up no longer hands its tooltip back to the game for a passing moment. While a tooltip is drawn again (Shift, a window redrawing it, item data arriving, its spot not known yet) it is briefly empty or unplaced; that showed the game's tooltip for a frame before the card came back. Those moments are now waited out with the game's tooltip kept hidden. `/blasta compare` also names each moment a comparison falls back to the game's tooltip.
+- Fixed Blasta tooltips remaining visible after leaving a spell, item, aura, or other tooltip source during combat. Tooltip cards now close immediately when their fade animation is skipped, including with animations disabled or when combat begins just as a tooltip closes.
+
+## Aura reminders
+
+- Buff item reminders (buff food, scrolls, flasks...) show how many of the item are left in your bags, at the icon's corner like an action button. With none left the icon stays grey without a number.
+
+## Loot window
+
+- Fixed a Lua error (DaylightUI Tips.lua:160) on the bags' Disenchant button while Disenchant stays on: DaylightUI handed its tooltip a hint with nothing in it. Blasta leaves such a hint out.
+- Fixed a Lua error (LootFrame.lua:434, GetSlotIndex) with square loot borders: DaylightUI could repaint a loot row's button before the game had given the row its loot slot. Blasta now waits for the row's slot and styles it then.
+
+## Raid frames
+
+- Raid frame move handles now reject drag starts during combat before calling the protected movement function. Blasta's raid centering also leaves positioning untouched during combat.
+
+- Added **Keep raid sizes horizontally centered** under **Blasta → Unit frames → Raid → Raid 10**. Raid 10, 20 and 40 keep the same horizontal center when both larger sizes use **Same as Raid 10** and neither has its own position. Custom layouts retain DaylightUI's positioning.
+
 # Blasta (DaylightUI Plugin) 2.4
 
 Made for DaylightUI 2.4.0: a raid marker ring on the target's portrait, equal coin shares in the loot feed, bag text sizes at the bank too, and two things DaylightUI now does itself, so Blasta's own versions are gone and your choices move over.

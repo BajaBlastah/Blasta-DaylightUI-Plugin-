@@ -706,9 +706,10 @@ local function timerPadding(group, key)
     return (tonumber(group.timeSize) or Auras.TIME_SIZE[kind]) * .6
 end
 
-function Groups.Place(set, frame, all, box)
+-- ...: DaylightUI's further arguments (2.4.1: the frame's icon border look).
+function Groups.Place(set, frame, all, box, ...)
     prepare(set)
-    if not set or type(all) ~= "table" then return place(set, frame, all, box) end
+    if not set or type(all) ~= "table" then return place(set, frame, all, box, ...) end
     local updated
     local sides, bars, chosen = {}, {}, {}
     for _, key in ipairs(AURA_SETS) do
@@ -760,7 +761,7 @@ function Groups.Place(set, frame, all, box)
             updated[key] = group
         end
     end
-    return place(set, frame, updated or all, box)
+    return place(set, frame, updated or all, box, ...)
 end
 
 local function readable(value)
