@@ -56,7 +56,9 @@ local function digits(s) return tonumber((s:gsub("%D", ""))) end
 local function recoin(text)
     if type(text) ~= "string" or secret(text) then return nil end
     if not (text:find("|A:coin-", 1, true) or text:find("[Mm]oney[Ff]rame")) then return nil end
-    local out = text
+    -- A mark after each color code, so a code ending in digits
+    -- (|cff8a8d99) isn't read as the start of the amount after it.
+    local out = text:gsub("(|c%x%x%x%x%x%x%x%x)", "%1\1")
     for _, pattern in ipairs({ ATLAS, TEXTURE }) do
         out = out:gsub(pattern, function(n, kind)
             local value = digits(n)
@@ -65,6 +67,7 @@ local function recoin(text)
             return money(value * per)
         end)
     end
+    out = out:gsub("\1", "")
     return out ~= text and out or nil
 end
 
